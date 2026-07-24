@@ -7,6 +7,7 @@ const { RSI } = require('technicalindicators');
 
 const app = express();
 app.use(cors());
+app.use(express.json());
 app.use(express.static('.'));
 
 const server = http.createServer(app);
@@ -63,6 +64,14 @@ let nseCookies = '';
 let cookieExpiryTime = 0;
 let liveStockStore = {};
 
+// टेलीग्राम अलर्ट सेटिंग्स स्टोर
+let telegramConfig = {
+    botToken: process.env.TELEGRAM_BOT_TOKEN || '',
+    chatId: process.env.TELEGRAM_CHAT_ID || ''
+};
+
+const alertHistory = {}; // स्पैम रोकने हेतु
+
 const TIME_SLOTS = [];
 (function generateTimeSlots() {
     let h = 9, m = 15;
@@ -94,9 +103,41 @@ FO_SYMBOLS.forEach(symbol => {
         low52: 0,
         priceHistory: [],
         smartMoney: "NEUTRAL",
-        isMonthlyHighVol: false
+        isMonthlyHighVol: false,
+        vwap: 0,
+        cpr: { pivot: 0, bc: 0, tc: 0, widthPct: 0, isNarrow: false }
     };
 });
+
+// CPR व VWAP की गणना
+function calculateCPRAndVWAP(stock, dayHigh, dayLow) {
+    const high = dayHigh || stock.price;
+    const low = dayLow || stock.price;
+    const close = stock.prevClose || stock.price;
+
+    if (high && low && close) {
+        const pivot = (high + low + close) / 3;
+        const bc = (high + low) / 2;
+        const tc = (pivot - bc) + pivot;
+        const widthPct = Math.abs((tc - bc) / pivot) * 100;
+
+        stock.cpr = {
+            pivot: parseFloat(pivot.toFixed(2)),
+            bc: parseFloat(bc.toFixed(2)),
+            tc: parseFloat(tc.toFixed(2)),
+            widthPct: parseFloat(widthPct.toFixed(2)),
+            isNarrow: widthPct <= 0.35
+        };
+    }
+
+    // VWAP सन्निकटन
+    if (stock.priceHistory.length > 0) {
+        const sumPrice = stock.priceHistory.reduce((a, b) => a + b, 0);
+        stock.vwap = parseFloat((sumPrice / stock.priceHistory.length).toFixed(2));
+    } else {
+        stock.vwap = stock.price;
+    }
+}
 
 async function getNseCookies() {
     try {
@@ -134,6 +175,30 @@ function calculateRealTimeframeChanges(stock) {
     } else {
         stock.pChange5m = parseFloat((stock.pChange * 0.15).toFixed(2));
         stock.pChange15m = parseFloat((stock.pChange * 0.35).toFixed(2));
+    }
+}
+
+// टेलीग्राम अलर्ट भेजने का फ़ंक्शन
+async function triggerTelegramAlert(symbol, type, price, change, volMult) {
+    if (!telegramConfig.botToken || !telegramConfig.chatId) return;
+
+    const now = Date.now();
+    const alertKey = `${symbol}_${type}`;
+    if (alertHistory[alertKey] && (now - alertHistory[alertKey] < 900000)) { // 15 मिनट कूलडाउन
+        return;
+    }
+
+    const message = `🚨 *NSE SMART SCANNER ALERT* 🚨\n\n📈 *Stock:* ${symbol}\n🎯 *Signal:* ${type}\n💰 *Price:* ₹${price}\n📊 *Change:* ${change}%\n🔥 *Vol Multiplier:* ${volMult}x\n\n🔗 TradingView Chart: https://in.tradingview.com/chart/?symbol=NSE:${symbol}`;
+
+    try {
+        await axios.post(`https://api.telegram.org/bot${telegramConfig.botToken}/sendMessage`, {
+            chat_id: telegramConfig.chatId,
+            text: message,
+            parse_mode: 'Markdown'
+        });
+        alertHistory[alertKey] = now;
+    } catch (e) {
+        console.error("Telegram Alert Failed:", e.message);
     }
 }
 
@@ -207,15 +272,22 @@ async function fetchLiveData() {
                         stock.monthlyVolMult = parseFloat((stock.volMultiplier * 1.35).toFixed(1));
                         stock.isMonthlyHighVol = stock.monthlyVolMult >= 2.5;
 
-                        if (stock.volMultiplier >= 2.0 && stock.pChange >= 1.0) stock.smartMoney = "BUY";
-                        else if (stock.volMultiplier >= 2.0 && stock.pChange <= -1.0) stock.smartMoney = "SELL";
-                        else stock.smartMoney = "NEUTRAL";
+                        if (stock.volMultiplier >= 2.0 && stock.pChange >= 1.0) {
+                            stock.smartMoney = "BUY";
+                            triggerTelegramAlert(stock.symbol, "SMART MONEY BUY 🚀", stock.price, stock.pChange, stock.volMultiplier);
+                        } else if (stock.volMultiplier >= 2.0 && stock.pChange <= -1.0) {
+                            stock.smartMoney = "SELL";
+                            triggerTelegramAlert(stock.symbol, "SMART MONEY SELL 📉", stock.price, stock.pChange, stock.volMultiplier);
+                        } else {
+                            stock.smartMoney = "NEUTRAL";
+                        }
 
                         if (stock.price > 0) {
                             stock.priceHistory.push(stock.price);
-                            if (stock.priceHistory.length > 30) stock.priceHistory.shift();
+                            if (stock.priceHistory.length > 20) stock.priceHistory.shift();
 
                             calculateRealTimeframeChanges(stock);
+                            calculateCPRAndVWAP(stock, item.dayHigh, item.dayLow);
 
                             if (stock.priceHistory.length >= 5) {
                                 const rsiArr = RSI.calculate({ values: stock.priceHistory, period: Math.min(14, stock.priceHistory.length - 1) });
@@ -263,10 +335,11 @@ async function fetchLiveData() {
                         
                         if (stock.price > 0) {
                             stock.priceHistory.push(stock.price);
-                            if (stock.priceHistory.length > 30) stock.priceHistory.shift();
+                            if (stock.priceHistory.length > 20) stock.priceHistory.shift();
                         }
 
                         calculateRealTimeframeChanges(stock);
+                        calculateCPRAndVWAP(stock, meta.dayHigh, meta.dayLow);
 
                         const vol = meta.regularMarketVolume || 500000;
                         stock.volume = vol;
@@ -283,9 +356,7 @@ async function fetchLiveData() {
                         stock.rsi = parseFloat(calculatedRsi.toFixed(1));
                         stock.breakout = stock.pChange >= 2.5;
                     }
-                } catch (err) {
-                    // Ticker error ignored
-                }
+                } catch (err) {}
             });
             await Promise.all(promises);
         }
@@ -311,13 +382,23 @@ function broadcastToClients() {
     });
 }
 
+// टेलीग्राम क्रैडेंशियल अपडेट एपीआई
+app.post('/api/telegram-config', (req, res) => {
+    const { botToken, chatId } = req.body;
+    if (botToken && chatId) {
+        telegramConfig.botToken = botToken;
+        telegramConfig.chatId = chatId;
+        return res.json({ success: true, message: "Telegram Credentials Updated Successfully!" });
+    }
+    res.status(400).json({ success: false, message: "Invalid Bot Token or Chat ID" });
+});
+
 setInterval(async () => {
     await fetchLiveData();
     broadcastToClients();
 }, 3500);
 
 wss.on('connection', (ws) => {
-    console.log('वेब स्कैनर से नया ट्रेडर कनेक्ट हुआ!');
     updateIntradaySnapshots();
     ws.send(JSON.stringify({
         type: 'INITIAL_NSE_DATA',
@@ -328,10 +409,11 @@ wss.on('connection', (ws) => {
 });
 
 const PORT = process.env.PORT || 3000;
-server.listen(PORT, '0.0.0.0', () => {
+const HOST = '0.0.0.0';
+server.listen(PORT, HOST, () => {
     console.log(`=======================================================`);
-    console.log(`NSE लाइव F&O प्रो डायरेक्ट वेब स्कैनर सर्वर चालू है! (185+ Stocks)`);
-    console.log(`Port: ${PORT}`);
+    console.log(`NSE लाइव प्रो स्कैनर सर्वर चालू है! (185+ Stocks)`);
+    console.log(`Port: ${PORT} | Host: ${HOST}`);
     console.log(`=======================================================`);
     fetchLiveData();
 });
