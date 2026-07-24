@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>NSE प्रो लाइव स्टॉक स्कैनर (185+ F&O Stocks)</title>
+    <title>NSE प्रो लाइव स्टॉक स्कैनर (Auth + Admin Panel)</title>
     <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
@@ -14,10 +14,7 @@
                     colors: { 
                         darkbg: '#0b0f19', 
                         cardbg: '#111827', 
-                        bordercolor: '#1f2937',
-                        bullish: '#10b981',
-                        bearish: '#ef4444',
-                        smartmoney: '#8b5cf6'
+                        bordercolor: '#1f2937'
                     }
                 }
             }
@@ -28,6 +25,89 @@
 </head>
 <body class="bg-darkbg text-gray-200 font-sans min-h-screen flex flex-col">
 
+    <!-- 🔑 ऑथेंटिकेशन मॉडल (Login / Register Overlay) -->
+    <div id="authOverlay" class="fixed inset-0 bg-black/90 backdrop-blur-md z-50 flex items-center justify-center p-4">
+        <div class="bg-cardbg border border-gray-800 w-full max-w-md rounded-2xl shadow-2xl p-6 space-y-5 relative">
+            <div class="text-center space-y-1">
+                <div class="inline-flex bg-gradient-to-tr from-emerald-600 to-blue-600 p-3 rounded-2xl shadow-lg mb-2">
+                    <i class="fa-solid fa-shield-halved text-2xl text-white"></i>
+                </div>
+                <h2 class="text-xl font-bold text-white">NSE प्रो स्टॉक स्कैनर</h2>
+                <p class="text-xs text-gray-400">लाइव डेटा एक्सेस हेतु साइन-इन या रजिस्ट्रेशन करें</p>
+            </div>
+
+            <!-- फॉर्म टॉगल टैब्स -->
+            <div class="flex bg-gray-900 p-1 rounded-xl border border-gray-800 text-xs font-bold">
+                <button onclick="toggleAuthTab('login')" id="authTabLogin" class="flex-1 py-2 rounded-lg bg-blue-600 text-white transition">लॉगिन (Login)</button>
+                <button onclick="toggleAuthTab('signup')" id="authTabSignup" class="flex-1 py-2 rounded-lg text-gray-400 hover:text-white transition">नया अकाउंट (Signup)</button>
+            </div>
+
+            <!-- संदेश प्रदर्शन -->
+            <div id="authMsg" class="hidden p-3 rounded-xl text-xs font-semibold leading-relaxed"></div>
+
+            <!-- लॉगिन फॉर्म -->
+            <form id="loginForm" onsubmit="handleLogin(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-gray-300 mb-1">यूजरनेम (Username):</label>
+                    <input type="text" id="loginUsername" required placeholder="उदा: admin या rahul123" class="w-full bg-gray-900 border border-gray-700 text-white p-2.5 rounded-xl text-xs focus:outline-none focus:border-blue-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-gray-300 mb-1">पासवर्ड (Password):</label>
+                    <input type="password" id="loginPassword" required placeholder="••••••••" class="w-full bg-gray-900 border border-gray-700 text-white p-2.5 rounded-xl text-xs focus:outline-none focus:border-blue-500">
+                </div>
+                <button type="submit" class="w-full bg-blue-600 hover:bg-blue-500 text-white py-2.5 rounded-xl font-bold text-xs shadow-lg transition">
+                    लॉगइन करें <i class="fa-solid fa-arrow-right ml-1"></i>
+                </button>
+            </form>
+
+            <!-- साइनअप फॉर्म -->
+            <form id="signupForm" onsubmit="handleSignup(event)" class="space-y-4 hidden">
+                <div>
+                    <label class="block text-xs font-semibold text-gray-300 mb-1">नया यूजरनेम बनाएं:</label>
+                    <input type="text" id="signupUsername" required placeholder="उदा: trader_vicky" class="w-full bg-gray-900 border border-gray-700 text-white p-2.5 rounded-xl text-xs focus:outline-none focus:border-blue-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-gray-300 mb-1">पासवर्ड बनाएँ:</label>
+                    <input type="password" id="signupPassword" required placeholder="••••••••" class="w-full bg-gray-900 border border-gray-700 text-white p-2.5 rounded-xl text-xs focus:outline-none focus:border-blue-500">
+                </div>
+                <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white py-2.5 rounded-xl font-bold text-xs shadow-lg transition">
+                    अकाउंट के लिए रजिस्टर करें <i class="fa-solid fa-user-plus ml-1"></i>
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- 👑 एडमिन पैनल मॉडल (Admin Panel Overlay) -->
+    <div id="adminModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-cardbg border border-gray-800 w-full max-w-2xl rounded-2xl shadow-2xl p-5 space-y-4 max-h-[85vh] flex flex-col">
+            <div class="flex justify-between items-center border-b border-gray-800 pb-3">
+                <h3 class="text-sm font-bold text-white flex items-center gap-2">
+                    <i class="fa-solid fa-user-gear text-purple-400"></i> एडमिन यूज़र प्रबंधन पैनल (Admin User Approval)
+                </h3>
+                <button onclick="closeAdminModal()" class="text-gray-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            
+            <p class="text-xs text-gray-400">नए रजिस्टर्ड यूज़र्स को अप्रूव (Approve) करें ताकि वे लाइव स्कैनर देख सकें:</p>
+
+            <div class="overflow-y-auto flex-1">
+                <table class="w-full text-left text-xs border-collapse">
+                    <thead>
+                        <tr class="bg-gray-900 text-gray-400 uppercase border-b border-gray-800">
+                            <th class="p-2.5">यूजरनेम</th>
+                            <th class="p-2.5">रोल (Role)</th>
+                            <th class="p-2.5">स्थिति (Status)</th>
+                            <th class="p-2.5 text-center">एक्शन</th>
+                        </tr>
+                    </thead>
+                    <tbody id="adminUsersTable" class="divide-y divide-gray-800 text-gray-300">
+                        <!-- Admin User Rows -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- 🌐 स्कैनर मुख्य हेडर -->
     <header class="border-b border-gray-800 bg-slate-900/90 p-4 sticky top-0 z-40 backdrop-blur-md">
         <div class="max-w-7xl mx-auto flex flex-wrap justify-between items-center gap-4">
             <div class="flex items-center space-x-3">
@@ -43,7 +123,7 @@
                 </div>
             </div>
 
-            <!-- टाइम ट्रेवल / बैकटेस्टिंग 09:15 to 15:30 टाइमलाइन बार -->
+            <!-- टाइम ट्रेवल स्लाइडर -->
             <div class="flex items-center gap-3 bg-gray-900 border border-gray-800 p-2 rounded-2xl flex-1 max-w-md">
                 <button onclick="toggleBacktestMode()" id="backtestToggleBtn" class="bg-blue-600 hover:bg-blue-500 text-white text-xs px-3 py-1.5 rounded-xl font-bold flex items-center gap-1.5 transition shrink-0">
                     <i class="fa-solid fa-clock-rotate-left"></i>
@@ -64,15 +144,20 @@
                 </div>
             </div>
 
-            <!-- बीप साउंड व टेलीग्राम सेटिंग्स बटन -->
+            <!-- प्रोफाइल / एडमिन / अलर्ट कंट्रोल -->
             <div class="flex items-center gap-2">
+                <button id="adminBtn" onclick="openAdminModal()" class="hidden bg-purple-600/20 hover:bg-purple-600 border border-purple-500/40 text-purple-300 hover:text-white text-xs px-3 py-2 rounded-xl font-bold flex items-center gap-1.5 transition">
+                    <i class="fa-solid fa-user-shield"></i> एडमिन पैनल
+                </button>
                 <button onclick="toggleAudioAlert()" id="soundToggleBtn" class="bg-gray-800 hover:bg-gray-700 border border-gray-700 text-amber-400 text-xs px-3 py-2 rounded-xl font-bold flex items-center gap-1.5 transition">
                     <i class="fa-solid fa-volume-high" id="soundIcon"></i>
                     <span id="soundText">साउंड ON</span>
                 </button>
                 <button onclick="openTelegramModal()" class="bg-blue-600/20 hover:bg-blue-600 border border-blue-500/40 text-blue-300 hover:text-white text-xs px-3 py-2 rounded-xl font-bold flex items-center gap-1.5 transition">
-                    <i class="fa-paper-plane text-blue-400"></i>
-                    <span>टेलीग्राम सेटिंग्स</span>
+                    <i class="fa-paper-plane text-blue-400"></i> टेलीग्राम
+                </button>
+                <button onclick="handleLogout()" class="bg-rose-600/20 hover:bg-rose-600 border border-rose-500/40 text-rose-300 hover:text-white text-xs px-3 py-2 rounded-xl font-bold flex items-center gap-1 transition">
+                    <i class="fa-solid fa-power-off"></i>
                 </button>
             </div>
         </div>
@@ -80,7 +165,7 @@
 
     <main class="flex-1 max-w-7xl w-full mx-auto p-4 flex flex-col gap-5">
 
-        <!-- ⭐ आज का मुख्य निचोड़ & स्मार्ट मनी रडार (Executive Summary Panel) ⭐ -->
+        <!-- ⭐ आज का मुख्य निचोड़ & स्मार्ट मनी रडार ⭐ -->
         <div class="bg-gradient-to-r from-gray-900 via-purple-950/40 to-gray-900 border border-purple-500/30 p-4 rounded-2xl shadow-2xl relative overflow-hidden">
             <div class="flex items-center justify-between border-b border-gray-800 pb-2 mb-3">
                 <span class="font-extrabold text-sm text-white flex items-center gap-2">
@@ -93,7 +178,6 @@
             </div>
 
             <div class="grid grid-cols-1 md:grid-cols-4 gap-3 text-xs">
-                <!-- कार्ड 1: टॉप स्मार्ट मनी BUY पिक -->
                 <div class="bg-cardbg/80 border border-emerald-500/40 p-3 rounded-xl flex flex-col justify-between">
                     <div class="text-gray-400 font-semibold flex justify-between items-center">
                         <span>टॉप स्मार्ट मनी BUY</span>
@@ -103,7 +187,6 @@
                     <div class="text-[10px] text-gray-500">भारी संस्थागत वॉल्यूम व मोमेंटम</div>
                 </div>
 
-                <!-- कार्ड 2: टॉप स्मार्ट मनी SELL पिक -->
                 <div class="bg-cardbg/80 border border-rose-500/40 p-3 rounded-xl flex flex-col justify-between">
                     <div class="text-gray-400 font-semibold flex justify-between items-center">
                         <span>टॉप स्मार्ट मनी SELL</span>
@@ -113,7 +196,6 @@
                     <div class="text-[10px] text-gray-500">संस्थागत सेलिंग व वॉल्यूम स्पाइक</div>
                 </div>
 
-                <!-- कार्ड 3: 1M-हाई वॉल्यूम लीडर -->
                 <div class="bg-cardbg/80 border border-amber-500/40 p-3 rounded-xl flex flex-col justify-between">
                     <div class="text-gray-400 font-semibold flex justify-between items-center">
                         <span>1M-हाई वॉल्यूम शॉकर्स</span>
@@ -123,7 +205,6 @@
                     <div class="text-[10px] text-gray-500">1 महीने का उच्चतम वॉल्यूम ब्रेकआउट</div>
                 </div>
 
-                <!-- कार्ड 4: आउटपरफॉर्मिंग सेक्टर -->
                 <div class="bg-cardbg/80 border border-blue-500/40 p-3 rounded-xl flex flex-col justify-between">
                     <div class="text-gray-400 font-semibold flex justify-between items-center">
                         <span>नंबर 1 सेक्टर लीडर</span>
@@ -228,13 +309,11 @@
                     </tr>
                 </thead>
                 <tbody id="nseTableBody" class="divide-y divide-gray-800/60 text-xs font-medium">
-                    <!-- Live Data Rows populated dynamically -->
                 </tbody>
             </table>
         </div>
 
         <div id="sectorHeatmapContainer" class="hidden grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            <!-- Sector Cards populated dynamically -->
         </div>
 
     </main>
@@ -275,6 +354,10 @@
         let isBacktestMode = false;
         let isAudioAlertOn = true;
         
+        let authToken = localStorage.getItem('scanner_jwt_token') || '';
+        let currentUserRole = localStorage.getItem('scanner_user_role') || '';
+        let currentUsername = localStorage.getItem('scanner_username') || '';
+
         let favoritesSet = new Set(JSON.parse(localStorage.getItem('my_favorite_stocks') || '[]'));
         let previousSmartSignals = {};
 
@@ -286,6 +369,171 @@
         let currentSortColumn = 'pChange';
         let currentSortDirection = 'desc';
 
+        function checkAuthStatus() {
+            if (!authToken) {
+                document.getElementById('authOverlay').classList.remove('hidden');
+                return false;
+            }
+            document.getElementById('authOverlay').classList.add('hidden');
+            if (currentUserRole === 'ADMIN') {
+                document.getElementById('adminBtn').classList.remove('hidden');
+            }
+            return true;
+        }
+
+        function toggleAuthTab(type) {
+            const loginForm = document.getElementById('loginForm');
+            const signupForm = document.getElementById('signupForm');
+            const tabLogin = document.getElementById('authTabLogin');
+            const tabSignup = document.getElementById('authTabSignup');
+            const msgBox = document.getElementById('authMsg');
+
+            msgBox.classList.add('hidden');
+
+            if (type === 'login') {
+                loginForm.classList.remove('hidden');
+                signupForm.classList.add('hidden');
+                tabLogin.className = "flex-1 py-2 rounded-lg bg-blue-600 text-white transition";
+                tabSignup.className = "flex-1 py-2 rounded-lg text-gray-400 hover:text-white transition";
+            } else {
+                loginForm.classList.add('hidden');
+                signupForm.classList.remove('hidden');
+                tabSignup.className = "flex-1 py-2 rounded-lg bg-emerald-600 text-white transition";
+                tabLogin.className = "flex-1 py-2 rounded-lg text-gray-400 hover:text-white transition";
+            }
+        }
+
+        async function handleLogin(e) {
+            e.preventDefault();
+            const username = document.getElementById('loginUsername').value;
+            const password = document.getElementById('loginPassword').value;
+            const msgBox = document.getElementById('authMsg');
+
+            try {
+                const res = await fetch('/api/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username, password })
+                });
+                const data = await res.json();
+
+                if (data.success) {
+                    authToken = data.token;
+                    currentUserRole = data.role;
+                    currentUsername = data.username;
+
+                    localStorage.setItem('scanner_jwt_token', authToken);
+                    localStorage.setItem('scanner_user_role', currentUserRole);
+                    localStorage.setItem('scanner_username', currentUsername);
+
+                    document.getElementById('authOverlay').classList.add('hidden');
+                    checkAuthStatus();
+                    initWebSocket();
+                } else {
+                    msgBox.className = "p-3 rounded-xl text-xs font-semibold leading-relaxed bg-rose-500/20 text-rose-300 border border-rose-500/40";
+                    msgBox.textContent = data.message;
+                    msgBox.classList.remove('hidden');
+                }
+            } catch (err) {
+                msgBox.className = "p-3 rounded-xl text-xs font-semibold leading-relaxed bg-rose-500/20 text-rose-300 border border-rose-500/40";
+                msgBox.textContent = "सर्वर से कनेक्ट नहीं हो सका!";
+                msgBox.classList.remove('hidden');
+            }
+        }
+
+        async function handleSignup(e) {
+            e.preventDefault();
+            const username = document.getElementById('signupUsername').value;
+            const password = document.getElementById('signupPassword').value;
+            const msgBox = document.getElementById('authMsg');
+
+            try {
+                const res = await fetch('/api/signup', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username, password })
+                });
+                const data = await res.json();
+
+                if (data.success) {
+                    msgBox.className = "p-3 rounded-xl text-xs font-semibold leading-relaxed bg-emerald-500/20 text-emerald-300 border border-emerald-500/40";
+                    msgBox.textContent = data.message;
+                    msgBox.classList.remove('hidden');
+                    document.getElementById('signupForm').reset();
+                } else {
+                    msgBox.className = "p-3 rounded-xl text-xs font-semibold leading-relaxed bg-rose-500/20 text-rose-300 border border-rose-500/40";
+                    msgBox.textContent = data.message;
+                    msgBox.classList.remove('hidden');
+                }
+            } catch (err) {
+                msgBox.className = "p-3 rounded-xl text-xs font-semibold leading-relaxed bg-rose-500/20 text-rose-300 border border-rose-500/40";
+                msgBox.textContent = "सर्वर एरर, कृपया पुनः प्रयास करें!";
+                msgBox.classList.remove('hidden');
+            }
+        }
+
+        function handleLogout() {
+            localStorage.removeItem('scanner_jwt_token');
+            localStorage.removeItem('scanner_user_role');
+            localStorage.removeItem('scanner_username');
+            location.reload();
+        }
+
+        async function openAdminModal() {
+            if (currentUserRole !== 'ADMIN') return;
+            document.getElementById('adminModal').classList.remove('hidden');
+            await loadAdminUsersList();
+        }
+
+        function closeAdminModal() {
+            document.getElementById('adminModal').classList.add('hidden');
+        }
+
+        async function loadAdminUsersList() {
+            try {
+                const res = await fetch('/api/admin/users', {
+                    headers: { 'Authorization': `Bearer ${authToken}` }
+                });
+                const data = await res.json();
+
+                if (data.success) {
+                    const tbody = document.getElementById('adminUsersTable');
+                    tbody.innerHTML = data.users.map(u => `
+                        <tr class="hover:bg-gray-800/60">
+                            <td class="p-2.5 font-bold text-white">${u.username}</td>
+                            <td class="p-2.5 text-gray-400">${u.role}</td>
+                            <td class="p-2.5 font-bold">
+                                ${u.status === 'APPROVED' ? '<span class="text-emerald-400">Approved</span>' : 
+                                  u.status === 'PENDING' ? '<span class="text-amber-400">Pending</span>' : '<span class="text-rose-400">Rejected</span>'}
+                            </td>
+                            <td class="p-2.5 text-center">
+                                ${u.role !== 'ADMIN' ? `
+                                    <button onclick="changeUserStatus('${u.id}', 'APPROVED')" class="bg-emerald-600 hover:bg-emerald-500 text-white px-2 py-1 rounded text-[10px] font-bold mr-1">Approve</button>
+                                    <button onclick="changeUserStatus('${u.id}', 'REJECTED')" class="bg-rose-600 hover:bg-rose-500 text-white px-2 py-1 rounded text-[10px] font-bold">Reject</button>
+                                ` : '<span class="text-gray-500">Admin</span>'}
+                            </td>
+                        </tr>
+                    `).join('');
+                }
+            } catch (e) {}
+        }
+
+        async function changeUserStatus(userId, action) {
+            try {
+                const res = await fetch('/api/admin/approve', {
+                    method: 'POST',
+                    headers: { 
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${authToken}`
+                    },
+                    body: JSON.stringify({ userId, action })
+                });
+                const data = await res.json();
+                alert(data.message);
+                loadAdminUsersList();
+            } catch (e) {}
+        }
+
         function playBeepSound() {
             if (!isAudioAlertOn) return;
             try {
@@ -293,7 +541,7 @@
                 const osc = ctx.createOscillator();
                 const gain = ctx.createGain();
                 osc.type = 'sine';
-                osc.frequency.setValueAtTime(880, ctx.currentTime); // High pitch A5
+                osc.frequency.setValueAtTime(880, ctx.currentTime);
                 gain.gain.setValueAtTime(0.1, ctx.currentTime);
                 osc.connect(gain);
                 gain.connect(ctx.destination);
@@ -351,7 +599,10 @@
             try {
                 const res = await fetch('/api/telegram-config', {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
+                    headers: { 
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${authToken}`
+                    },
                     body: JSON.stringify({ botToken, chatId })
                 });
                 const data = await res.json();
@@ -367,8 +618,10 @@
         }
 
         function initWebSocket() {
+            if (!authToken) return;
+
             const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-            const wsUrl = `${protocol}//${window.location.host}`;
+            const wsUrl = `${protocol}//${window.location.host}?token=${authToken}`;
 
             ws = new WebSocket(wsUrl);
 
@@ -378,6 +631,12 @@
 
             ws.onmessage = (event) => {
                 const data = JSON.parse(event.data);
+
+                if (data.type === 'AUTH_REQUIRED') {
+                    alert(data.message);
+                    handleLogout();
+                    return;
+                }
                 
                 if (data.type === 'INITIAL_NSE_DATA' || data.type === 'NSE_LIVE_UPDATE') {
                     if (data.timeSlots) timeSlotsList = data.timeSlots;
@@ -730,7 +989,11 @@
             }).join('');
         }
 
-        window.onload = initWebSocket;
+        window.onload = () => {
+            if (checkAuthStatus()) {
+                initWebSocket();
+            }
+        };
     </script>
 </body>
 </html>

@@ -3,6 +3,10 @@ const http = require('http');
 const WebSocket = require('ws');
 const axios = require('axios');
 const cors = require('cors');
+const fs = require('fs');
+const path = require('path');
+const jwt = require('jsonwebtoken');
+const bcrypt = require('bcryptjs');
 const { RSI } = require('technicalindicators');
 
 const app = express();
@@ -12,6 +16,158 @@ app.use(express.static('.'));
 
 const server = http.createServer(app);
 const wss = new WebSocket.Server({ server });
+
+const JWT_SECRET = process.env.JWT_SECRET || 'NSE_SMART_SCANNER_SECRET_KEY_2026';
+const USERS_FILE = path.join(__dirname, 'users.json');
+
+// --- 1. यूजर डेटाबेस (File Based JSON Storage) ---
+function loadUsers() {
+    if (!fs.existsSync(USERS_FILE)) {
+        const defaultAdmin = [{
+            id: 'admin_1',
+            username: 'admin',
+            passwordHash: bcrypt.hashSync('admin123', 10),
+            role: 'ADMIN',
+            status: 'APPROVED',
+            createdAt: new Date().toISOString()
+        }];
+        fs.writeFileSync(USERS_FILE, JSON.stringify(defaultAdmin, null, 2));
+        return defaultAdmin;
+    }
+    try {
+        const data = fs.readFileSync(USERS_FILE, 'utf8');
+        return JSON.parse(data);
+    } catch (e) {
+        return [];
+    }
+}
+
+function saveUsers(users) {
+    fs.writeFileSync(USERS_FILE, JSON.stringify(users, null, 2));
+}
+
+let usersList = loadUsers();
+
+// --- 2. AUTHENTICATION & ADMIN APIs ---
+
+// साइनअप एपीआई
+app.post('/api/signup', async (req, res) => {
+    const { username, password } = req.body;
+    if (!username || !password || username.trim().length < 3) {
+        return res.status(400).json({ success: false, message: 'कृपया वैध यूजरनेम और पासवर्ड दर्ज करें (कम से कम 3 अक्षर)।' });
+    }
+
+    const cleanUsername = username.trim().toLowerCase();
+    const existing = usersList.find(u => u.username.toLowerCase() === cleanUsername);
+    if (existing) {
+        return res.status(400).json({ success: false, message: 'यह यूजरनेम पहले से मौजूद है! कृपया दूसरा चुनें।' });
+    }
+
+    const newUser = {
+        id: 'user_' + Date.now(),
+        username: cleanUsername,
+        passwordHash: await bcrypt.hash(password, 10),
+        role: 'USER',
+        status: 'PENDING', // एडमिन एप्रूवल हेतु पेंडिंग
+        createdAt: new Date().toISOString()
+    };
+
+    usersList.push(newUser);
+    saveUsers(usersList);
+
+    res.json({
+        success: true,
+        message: 'साइनअप सफल! आपका अकाउंट एडमिन एप्रूवल के लिए पेंडिंग में है। एडमिन द्वारा मंजूर किए जाने के बाद आप लॉगिन कर सकेंगे।'
+    });
+});
+
+// लॉगिन एपीआई
+app.post('/api/login', async (req, res) => {
+    const { username, password } = req.body;
+    if (!username || !password) {
+        return res.status(400).json({ success: false, message: 'यूजरनेम और पासवर्ड आवश्यक है!' });
+    }
+
+    const user = usersList.find(u => u.username.toLowerCase() === username.trim().toLowerCase());
+    if (!user) {
+        return res.status(401).json({ success: false, message: 'गलत यूजरनेम या पासवर्ड!' });
+    }
+
+    const isMatch = await bcrypt.compare(password, user.passwordHash);
+    if (!isMatch) {
+        return res.status(401).json({ success: false, message: 'गलत यूजरनेम या पासवर्ड!' });
+    }
+
+    if (user.status === 'PENDING') {
+        return res.status(403).json({ success: false, message: 'आपका अकाउंट अभी एडमिन एप्रूवल के लिए पेंडिंग है। कृपया एडमिन की मंजूरी का इंतजार करें।' });
+    }
+
+    if (user.status === 'REJECTED') {
+        return res.status(403).json({ success: false, message: 'आपका अकाउंट एडमिन द्वारा ब्लॉक/अस्वीकार कर दिया गया है।' });
+    }
+
+    const token = jwt.sign({ id: user.id, username: user.username, role: user.role }, JWT_SECRET, { expiresIn: '7d' });
+
+    res.json({
+        success: true,
+        token: token,
+        username: user.username,
+        role: user.role,
+        message: 'लॉगिन सफल!'
+    });
+});
+
+// ऑथेंटिकेशन मिडलवेयर
+function authenticateToken(req, res, next) {
+    const authHeader = req.headers['authorization'];
+    const token = authHeader && authHeader.split(' ')[1];
+    if (!token) return res.status(401).json({ success: false, message: 'लॉगिन आवश्यक है!' });
+
+    jwt.verify(token, JWT_SECRET, (err, user) => {
+        if (err) return res.status(403).json({ success: false, message: 'अमान्य सेशन, कृपया पुनः लॉगिन करें।' });
+        req.user = user;
+        next();
+    });
+}
+
+// एडमिन केवल यूज़र्स लिस्ट देखे
+app.get('/api/admin/users', authenticateToken, (req, res) => {
+    if (req.user.role !== 'ADMIN') {
+        return res.status(403).json({ success: false, message: 'केवल एडमिन को एक्सेस है!' });
+    }
+    const safeUsers = usersList.map(u => ({
+        id: u.id,
+        username: u.username,
+        role: u.role,
+        status: u.status,
+        createdAt: u.createdAt
+    }));
+    res.json({ success: true, users: safeUsers });
+});
+
+// एडमिन द्वारा एप्रूव / रिजेक्ट एपीआई
+app.post('/api/admin/approve', authenticateToken, (req, res) => {
+    if (req.user.role !== 'ADMIN') {
+        return res.status(403).json({ success: false, message: 'केवल एडमिन को एक्सेस है!' });
+    }
+    const { userId, action } = req.body; // action: 'APPROVED' or 'REJECTED'
+    const targetUser = usersList.find(u => u.id === userId);
+
+    if (!targetUser) {
+        return res.status(404).json({ success: false, message: 'यूज़र नहीं मिला!' });
+    }
+
+    if (targetUser.role === 'ADMIN') {
+        return res.status(400).json({ success: false, message: 'मुख्य एडमिन का स्टेटस नहीं बदला जा सकता!' });
+    }
+
+    targetUser.status = action === 'APPROVED' ? 'APPROVED' : 'REJECTED';
+    saveUsers(usersList);
+
+    res.json({ success: true, message: `यूज़र ${targetUser.username} का स्टेटस '${targetUser.status}' कर दिया गया है!` });
+});
+
+// --- 3. NSE STOCKS & SCANNER ENGINE ---
 
 const NSE_HEADERS = {
     'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
@@ -63,14 +219,12 @@ const FO_SYMBOLS = Object.keys(FO_STOCKS_METADATA);
 let nseCookies = '';
 let cookieExpiryTime = 0;
 let liveStockStore = {};
+let alertHistory = {};
 
-// टेलीग्राम अलर्ट सेटिंग्स स्टोर
 let telegramConfig = {
     botToken: process.env.TELEGRAM_BOT_TOKEN || '',
     chatId: process.env.TELEGRAM_CHAT_ID || ''
 };
-
-const alertHistory = {}; // स्पैम रोकने हेतु
 
 const TIME_SLOTS = [];
 (function generateTimeSlots() {
@@ -109,7 +263,6 @@ FO_SYMBOLS.forEach(symbol => {
     };
 });
 
-// CPR व VWAP की गणना
 function calculateCPRAndVWAP(stock, dayHigh, dayLow) {
     const high = dayHigh || stock.price;
     const low = dayLow || stock.price;
@@ -130,7 +283,6 @@ function calculateCPRAndVWAP(stock, dayHigh, dayLow) {
         };
     }
 
-    // VWAP सन्निकटन
     if (stock.priceHistory.length > 0) {
         const sumPrice = stock.priceHistory.reduce((a, b) => a + b, 0);
         stock.vwap = parseFloat((sumPrice / stock.priceHistory.length).toFixed(2));
@@ -142,9 +294,7 @@ function calculateCPRAndVWAP(stock, dayHigh, dayLow) {
 async function getNseCookies() {
     try {
         const now = Date.now();
-        if (nseCookies && (now - cookieExpiryTime < 300000)) {
-            return nseCookies;
-        }
+        if (nseCookies && (now - cookieExpiryTime < 300000)) return nseCookies;
         const response = await axios.get('https://www.nseindia.com', { headers: NSE_HEADERS, timeout: 5000 });
         const setCookie = response.headers['set-cookie'];
         if (setCookie) {
@@ -178,15 +328,12 @@ function calculateRealTimeframeChanges(stock) {
     }
 }
 
-// टेलीग्राम अलर्ट भेजने का फ़ंक्शन
 async function triggerTelegramAlert(symbol, type, price, change, volMult) {
     if (!telegramConfig.botToken || !telegramConfig.chatId) return;
 
     const now = Date.now();
     const alertKey = `${symbol}_${type}`;
-    if (alertHistory[alertKey] && (now - alertHistory[alertKey] < 900000)) { // 15 मिनट कूलडाउन
-        return;
-    }
+    if (alertHistory[alertKey] && (now - alertHistory[alertKey] < 900000)) return;
 
     const message = `🚨 *NSE SMART SCANNER ALERT* 🚨\n\n📈 *Stock:* ${symbol}\n🎯 *Signal:* ${type}\n💰 *Price:* ₹${price}\n📊 *Change:* ${change}%\n🔥 *Vol Multiplier:* ${volMult}x\n\n🔗 TradingView Chart: https://in.tradingview.com/chart/?symbol=NSE:${symbol}`;
 
@@ -197,9 +344,7 @@ async function triggerTelegramAlert(symbol, type, price, change, volMult) {
             parse_mode: 'Markdown'
         });
         alertHistory[alertKey] = now;
-    } catch (e) {
-        console.error("Telegram Alert Failed:", e.message);
-    }
+    } catch (e) {}
 }
 
 function updateIntradaySnapshots() {
@@ -367,30 +512,38 @@ async function fetchLiveData() {
 
 function broadcastToClients() {
     updateIntradaySnapshots();
+    
+    const istTime = new Date().toLocaleTimeString('en-IN', {
+        timeZone: 'Asia/Kolkata',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+        hour12: true
+    });
+
     const payload = JSON.stringify({
         type: 'NSE_LIVE_UPDATE',
-        timestamp: new Date().toLocaleTimeString('hi-IN'),
+        timestamp: istTime,
         stocks: Object.values(liveStockStore),
         timeSlots: TIME_SLOTS,
         timeSnapshots: timeSnapshotsMap
     });
 
     wss.clients.forEach(client => {
-        if (client.readyState === WebSocket.OPEN) {
+        if (client.readyState === WebSocket.OPEN && client.isApproved) {
             client.send(payload);
         }
     });
 }
 
-// टेलीग्राम क्रैडेंशियल अपडेट एपीआई
-app.post('/api/telegram-config', (req, res) => {
+app.post('/api/telegram-config', authenticateToken, (req, res) => {
     const { botToken, chatId } = req.body;
     if (botToken && chatId) {
         telegramConfig.botToken = botToken;
         telegramConfig.chatId = chatId;
-        return res.json({ success: true, message: "Telegram Credentials Updated Successfully!" });
+        return res.json({ success: true, message: "टेलीग्राम क्रेडेंशियल अपडेट हो गए हैं!" });
     }
-    res.status(400).json({ success: false, message: "Invalid Bot Token or Chat ID" });
+    res.status(400).json({ success: false, message: "अमान्य बॉट टोकन या चैट आईडी" });
 });
 
 setInterval(async () => {
@@ -398,21 +551,42 @@ setInterval(async () => {
     broadcastToClients();
 }, 3500);
 
-wss.on('connection', (ws) => {
-    updateIntradaySnapshots();
-    ws.send(JSON.stringify({
-        type: 'INITIAL_NSE_DATA',
-        stocks: Object.values(liveStockStore),
-        timeSlots: TIME_SLOTS,
-        timeSnapshots: timeSnapshotsMap
-    }));
+// WebSocket ऑथेंटिकेशन व कनेक्शन
+wss.on('connection', (ws, req) => {
+    ws.isApproved = false;
+
+    // URL से टोकन पाना ws://domain?token=...
+    const urlParams = new URLSearchParams(req.url.replace('/?', ''));
+    const token = urlParams.get('token');
+
+    if (token) {
+        jwt.verify(token, JWT_SECRET, (err, decoded) => {
+            if (!err) {
+                const user = usersList.find(u => u.id === decoded.id);
+                if (user && user.status === 'APPROVED') {
+                    ws.isApproved = true;
+                    updateIntradaySnapshots();
+                    ws.send(JSON.stringify({
+                        type: 'INITIAL_NSE_DATA',
+                        stocks: Object.values(liveStockStore),
+                        timeSlots: TIME_SLOTS,
+                        timeSnapshots: timeSnapshotsMap
+                    }));
+                }
+            }
+        });
+    }
+
+    if (!ws.isApproved) {
+        ws.send(JSON.stringify({ type: 'AUTH_REQUIRED', message: 'लाइव डेटा एक्सेस करने के लिए एडमिन एप्रूवल आवश्यक है।' }));
+    }
 });
 
 const PORT = process.env.PORT || 3000;
 const HOST = '0.0.0.0';
 server.listen(PORT, HOST, () => {
     console.log(`=======================================================`);
-    console.log(`NSE लाइव प्रो स्कैनर सर्वर चालू है! (185+ Stocks)`);
+    console.log(`NSE लाइव प्रो स्कैनर (Auth + Admin Panel) सर्वर चालू है!`);
     console.log(`Port: ${PORT} | Host: ${HOST}`);
     console.log(`=======================================================`);
     fetchLiveData();
