@@ -176,7 +176,7 @@
                 </div>
             </div>
 
-            <!-- प्रोफाइल / एडमिन / अलर्ट कंट्रोल -->
+            <!-- प्रोफाइल / एडमिन / अलर्ट कंट्रोल (टेलीग्राम बटन केवल एडमिन को दिखेगा) -->
             <div class="flex items-center gap-2">
                 <button id="adminBtn" onclick="openAdminModal()" class="hidden bg-purple-600/20 hover:bg-purple-600 border border-purple-500/40 text-purple-300 hover:text-white text-xs px-3 py-2 rounded-xl font-bold flex items-center gap-1.5 transition">
                     <i class="fa-solid fa-user-shield"></i> एडमिन पैनल
@@ -185,7 +185,7 @@
                     <i class="fa-solid fa-volume-high" id="soundIcon"></i>
                     <span id="soundText">साउंड ON</span>
                 </button>
-                <button onclick="openTelegramModal()" class="bg-blue-600/20 hover:bg-blue-600 border border-blue-500/40 text-blue-300 hover:text-white text-xs px-3 py-2 rounded-xl font-bold flex items-center gap-1.5 transition">
+                <button id="telegramBtn" onclick="openTelegramModal()" class="hidden bg-blue-600/20 hover:bg-blue-600 border border-blue-500/40 text-blue-300 hover:text-white text-xs px-3 py-2 rounded-xl font-bold flex items-center gap-1.5 transition">
                     <i class="fa-paper-plane text-blue-400"></i> टेलीग्राम
                 </button>
                 <button onclick="handleLogout()" class="bg-rose-600/20 hover:bg-rose-600 border border-rose-500/40 text-rose-300 hover:text-white text-xs px-3 py-2 rounded-xl font-bold flex items-center gap-1 transition">
@@ -352,12 +352,12 @@
 
     </main>
 
-    <!-- टेलीग्राम सेटिंग्स मॉडल -->
+    <!-- टेलीग्राम सेटिंग्स मॉडल (केवल एडमिन के लिए पहुँच) -->
     <div id="telegramModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
         <div class="bg-cardbg border border-gray-800 w-full max-w-md rounded-2xl shadow-2xl p-5 space-y-4">
             <div class="flex justify-between items-center border-b border-gray-800 pb-3">
                 <h3 class="text-sm font-bold text-white flex items-center gap-2">
-                    <i class="fa-paper-plane text-blue-400"></i> टेलीग्राम बॉट अलर्ट सेटिंग्स
+                    <i class="fa-paper-plane text-blue-400"></i> टेलीग्राम बॉट अलर्ट सेटिंग्स (Admin Only)
                 </h3>
                 <button onclick="closeTelegramModal()" class="text-gray-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
             </div>
@@ -411,6 +411,10 @@
             document.getElementById('authOverlay').classList.add('hidden');
             if (currentUserRole === 'ADMIN') {
                 document.getElementById('adminBtn').classList.remove('hidden');
+                document.getElementById('telegramBtn').classList.remove('hidden');
+            } else {
+                document.getElementById('adminBtn').classList.add('hidden');
+                document.getElementById('telegramBtn').classList.add('hidden');
             }
             return true;
         }
@@ -643,6 +647,7 @@
         }
 
         async function openTelegramModal() {
+            if (currentUserRole !== 'ADMIN') return;
             document.getElementById('telegramModal').classList.remove('hidden');
             try {
                 const res = await fetch('/api/telegram-config', {
@@ -661,6 +666,7 @@
         }
 
         async function saveTelegramConfig() {
+            if (currentUserRole !== 'ADMIN') return;
             const botToken = document.getElementById('tgBotToken').value.trim();
             const chatId = document.getElementById('tgChatId').value.trim();
 

@@ -239,8 +239,11 @@ app.post('/api/admin/change-credentials', authenticateToken, async (req, res) =>
     res.json({ success: true, message: 'एडमिन आईडी व पासवर्ड सफलतापूर्वक बदल गए हैं! कृपया नए पासवर्ड से पुनः लॉगिन करें।' });
 });
 
-// टेलीग्राम कॉन्फ़िग पाने की एपीआई (GET)
+// टेलीग्राम कॉन्फ़िग पाने की एपीआई (GET) - केवल एडमिन हेतु
 app.get('/api/telegram-config', authenticateToken, (req, res) => {
+    if (req.user.role !== 'ADMIN') {
+        return res.status(403).json({ success: false, message: 'केवल एडमिन को एक्सेस है!' });
+    }
     res.json({
         success: true,
         botToken: telegramConfig.botToken || '',
@@ -248,8 +251,11 @@ app.get('/api/telegram-config', authenticateToken, (req, res) => {
     });
 });
 
-// टेलीग्राम कॉन्फ़िग सेव करने की एपीआई (POST)
+// टेलीग्राम कॉन्फ़िग सेव करने की एपीआई (POST) - केवल एडमिन हेतु
 app.post('/api/telegram-config', authenticateToken, (req, res) => {
+    if (req.user.role !== 'ADMIN') {
+        return res.status(403).json({ success: false, message: 'केवल एडमिन को एक्सेस है!' });
+    }
     const { botToken, chatId } = req.body;
     if (botToken && chatId) {
         telegramConfig.botToken = botToken.trim();
