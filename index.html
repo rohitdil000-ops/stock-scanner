@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>NSE प्रो लाइव स्टॉक स्कैनर & एडवांस फिल्टर्स (185+ F&O Stocks)</title>
+    <title>NSE प्रो लाइव स्टॉक स्कैनर (185+ F&O Stocks)</title>
     <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
@@ -39,24 +39,22 @@
                         NSE प्रो लाइव मोमेंटम व बैक-टेस्ट स्कैनर
                         <span id="modeBadge" class="text-[10px] bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 px-2 py-0.5 rounded-full font-bold">LIVE MODE</span>
                     </h1>
-                    <p class="text-xs text-gray-400">ट्रेडिंगव्यू डायरेक्ट • 185+ F&O शेयर्स • स्मार्ट मनी रडार • टाइम ट्रेवल 09:15 - 15:30</p>
+                    <p class="text-xs text-gray-400">ट्रेडिंगव्यू डायरेक्ट • VWAP/CPR • टेलीग्राम/साउंड अलर्ट्स • 185+ शेयर्स</p>
                 </div>
             </div>
 
             <!-- टाइम ट्रेवल / बैकटेस्टिंग 09:15 to 15:30 टाइमलाइन बार -->
-            <div class="flex items-center gap-3 bg-gray-900 border border-gray-800 p-2 rounded-2xl flex-1 max-w-xl">
+            <div class="flex items-center gap-3 bg-gray-900 border border-gray-800 p-2 rounded-2xl flex-1 max-w-md">
                 <button onclick="toggleBacktestMode()" id="backtestToggleBtn" class="bg-blue-600 hover:bg-blue-500 text-white text-xs px-3 py-1.5 rounded-xl font-bold flex items-center gap-1.5 transition shrink-0">
                     <i class="fa-solid fa-clock-rotate-left"></i>
-                    <span id="backtestBtnText">टाइम ट्रेवल (Backtest)</span>
+                    <span id="backtestBtnText">टाइम ट्रेवल</span>
                 </button>
 
                 <div id="timeTravelSliderContainer" class="hidden flex-1 flex items-center gap-2 pl-2 border-l border-gray-800">
                     <button onclick="toggleAutoplay()" id="playPauseBtn" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs px-2.5 py-1 rounded-lg font-bold flex items-center gap-1 transition shrink-0">
                         <i class="fa-solid fa-play" id="playIcon"></i> Replay
                     </button>
-                    <span class="text-[10px] text-amber-400 font-bold shrink-0">09:15</span>
                     <input type="range" id="timeSlider" min="0" max="75" value="75" oninput="handleSliderInput(this.value)" class="w-full h-1.5 bg-gray-700 rounded-lg appearance-none cursor-pointer accent-amber-500">
-                    <span class="text-[10px] text-amber-400 font-bold shrink-0">15:30</span>
                     <span id="sliderTimeBadge" class="bg-amber-500/20 text-amber-400 border border-amber-500/40 text-xs px-2 py-0.5 rounded-lg font-bold shrink-0 min-w-[55px] text-center">15:30</span>
                 </div>
 
@@ -64,6 +62,18 @@
                     <span id="statusDot" class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
                     <span id="lastUpdatedTime" class="text-xs text-gray-300 font-bold">--:--:--</span>
                 </div>
+            </div>
+
+            <!-- बीप साउंड व टेलीग्राम सेटिंग्स बटन -->
+            <div class="flex items-center gap-2">
+                <button onclick="toggleAudioAlert()" id="soundToggleBtn" class="bg-gray-800 hover:bg-gray-700 border border-gray-700 text-amber-400 text-xs px-3 py-2 rounded-xl font-bold flex items-center gap-1.5 transition">
+                    <i class="fa-solid fa-volume-high" id="soundIcon"></i>
+                    <span id="soundText">साउंड ON</span>
+                </button>
+                <button onclick="openTelegramModal()" class="bg-blue-600/20 hover:bg-blue-600 border border-blue-500/40 text-blue-300 hover:text-white text-xs px-3 py-2 rounded-xl font-bold flex items-center gap-1.5 transition">
+                    <i class="fa-paper-plane text-blue-400"></i>
+                    <span>टेलीग्राम सेटिंग्स</span>
+                </button>
             </div>
         </div>
     </header>
@@ -89,9 +99,7 @@
                         <span>टॉप स्मार्ट मनी BUY</span>
                         <i class="fa-solid fa-sack-dollar text-emerald-400"></i>
                     </div>
-                    <div id="radarSmartBuy" class="font-black text-sm text-emerald-400 my-1">
-                        -- (--%)
-                    </div>
+                    <div id="radarSmartBuy" class="font-black text-sm text-emerald-400 my-1">-- (--%)</div>
                     <div class="text-[10px] text-gray-500">भारी संस्थागत वॉल्यूम व मोमेंटम</div>
                 </div>
 
@@ -101,9 +109,7 @@
                         <span>टॉप स्मार्ट मनी SELL</span>
                         <i class="fa-solid fa-arrow-down-wide-short text-rose-400"></i>
                     </div>
-                    <div id="radarSmartSell" class="font-black text-sm text-rose-400 my-1">
-                        -- (--%)
-                    </div>
+                    <div id="radarSmartSell" class="font-black text-sm text-rose-400 my-1">-- (--%)</div>
                     <div class="text-[10px] text-gray-500">संस्थागत सेलिंग व वॉल्यूम स्पाइक</div>
                 </div>
 
@@ -113,9 +119,7 @@
                         <span>1M-हाई वॉल्यूम शॉकर्स</span>
                         <i class="fa-solid fa-bolt text-amber-400"></i>
                     </div>
-                    <div id="radarVolLeader" class="font-black text-sm text-amber-400 my-1">
-                        -- (--x Vol)
-                    </div>
+                    <div id="radarVolLeader" class="font-black text-sm text-amber-400 my-1">-- (--x Vol)</div>
                     <div class="text-[10px] text-gray-500">1 महीने का उच्चतम वॉल्यूम ब्रेकआउट</div>
                 </div>
 
@@ -125,9 +129,7 @@
                         <span>नंबर 1 सेक्टर लीडर</span>
                         <i class="fa-solid fa-layer-group text-blue-400"></i>
                     </div>
-                    <div id="radarSectorLeader" class="font-black text-sm text-blue-400 my-1">
-                        -- (+0.00%)
-                    </div>
+                    <div id="radarSectorLeader" class="font-black text-sm text-blue-400 my-1">-- (+0.00%)</div>
                     <div class="text-[10px] text-gray-500">सर्वाधिक सकारात्मक सेक्टर फ्लो</div>
                 </div>
             </div>
@@ -138,6 +140,12 @@
                 <button onclick="switchTab('all')" id="tab-all" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-blue-600 text-white flex items-center gap-1.5 shrink-0">
                     <i class="fa-solid fa-list"></i> सभी स्टॉक्स
                 </button>
+                <button onclick="switchTab('favorites')" id="tab-favorites" class="px-3.5 py-2 rounded-xl text-xs font-bold text-amber-400 hover:bg-gray-800 border border-amber-500/30 flex items-center gap-1.5 shrink-0">
+                    <i class="fa-solid fa-star text-amber-400"></i> ⭐ माय वॉचलिस्ट
+                </button>
+                <button onclick="switchTab('cpr-vwap')" id="tab-cpr-vwap" class="px-3.5 py-2 rounded-xl text-xs font-bold text-cyan-400 hover:bg-gray-800 border border-cyan-500/30 flex items-center gap-1.5 shrink-0">
+                    <i class="fa-solid fa-bullseye text-cyan-400"></i> Narrow CPR / VWAP
+                </button>
                 <button onclick="switchTab('smartmoney')" id="tab-smartmoney" class="px-3.5 py-2 rounded-xl text-xs font-bold text-purple-400 hover:bg-gray-800 border border-purple-500/30 flex items-center gap-1.5 shrink-0">
                     <i class="fa-solid fa-sack-dollar text-purple-400"></i> स्मार्ट मनी फ्लो
                 </button>
@@ -147,19 +155,13 @@
                 <button onclick="switchTab('5m-bullish')" id="tab-5m-bullish" class="px-3.5 py-2 rounded-xl text-xs font-bold text-emerald-400 hover:bg-gray-800 flex items-center gap-1.5 shrink-0">
                     <i class="fa-solid fa-bolt"></i> 5M बुलिश
                 </button>
-                <button onclick="switchTab('5m-bearish')" id="tab-5m-bearish" class="px-3.5 py-2 rounded-xl text-xs font-bold text-rose-400 hover:bg-gray-800 flex items-center gap-1.5 shrink-0">
-                    <i class="fa-solid fa-arrow-down-long"></i> 5M बेयरिश
-                </button>
-                <button onclick="switchTab('15m-bullish')" id="tab-15m-bullish" class="px-3.5 py-2 rounded-xl text-xs font-bold text-emerald-300 hover:bg-gray-800 flex items-center gap-1.5 shrink-0">
-                    <i class="fa-solid fa-fire"></i> 15M ब्रेकआउट
-                </button>
                 <button onclick="switchTab('sector-map')" id="tab-sector-map" class="px-3.5 py-2 rounded-xl text-xs font-bold text-amber-400 hover:bg-gray-800 flex items-center gap-1.5 shrink-0">
                     <i class="fa-solid fa-grip-vertical"></i> सेक्टर हीटमैप
                 </button>
             </div>
             
             <div class="text-xs text-gray-400 font-semibold">
-                कुल F&O स्टॉक्स: <strong id="stockCount" class="text-white text-sm">0</strong>
+                कुल स्टॉक्स: <strong id="stockCount" class="text-white text-sm">0</strong>
             </div>
         </div>
 
@@ -169,7 +171,6 @@
                     <i class="fa-solid fa-filter text-blue-400"></i> क्विक फिल्टर्स:
                 </span>
 
-                <!-- आज का बदलाव (%) फिल्टर -->
                 <select id="filterChange" onchange="renderCurrentView()" class="bg-gray-900 border border-gray-700 text-xs text-emerald-400 font-semibold px-3 py-1.5 rounded-xl focus:outline-none focus:border-blue-500">
                     <option value="ALL">सभी बदलाव (%)</option>
                     <option value="TOP_GAINERS">टॉप गेनर्स (> +2.0%)</option>
@@ -178,7 +179,6 @@
                     <option value="BEARISH_ONLY">केवल मंदी (< 0%)</option>
                 </select>
 
-                <!-- वॉल्यूम मल्टीप्लायर फिल्टर -->
                 <select id="filterVolume" onchange="renderCurrentView()" class="bg-gray-900 border border-gray-700 text-xs text-amber-400 font-semibold px-3 py-1.5 rounded-xl focus:outline-none focus:border-blue-500">
                     <option value="ALL">सभी वॉल्यूम मल्टीप्लायर</option>
                     <option value="HIGH_VOL_15">वॉल्यूम स्पाइक (> 1.5x)</option>
@@ -186,21 +186,17 @@
                     <option value="MONTHLY_HIGH">1-महीने का हाई वॉल्यूम (> 3.0x)</option>
                 </select>
 
-                <!-- स्मार्ट मनी फ्लो फिल्टर -->
                 <select id="filterSmartMoney" onchange="renderCurrentView()" class="bg-gray-900 border border-gray-700 text-xs text-purple-400 font-semibold px-3 py-1.5 rounded-xl focus:outline-none focus:border-blue-500">
                     <option value="ALL">सभी स्मार्ट मनी स्टेटस</option>
                     <option value="SMART_BUY">स्मार्ट मनी BUY</option>
                     <option value="SMART_SELL">स्मार्ट मनी SELL</option>
-                    <option value="SMART_ANY">कोई भी स्मार्ट मनी (BUY/SELL)</option>
                 </select>
 
-                <!-- फिल्टर रीसेट बटन -->
                 <button onclick="resetFilters()" class="bg-gray-800 hover:bg-gray-700 text-gray-300 text-xs px-2.5 py-1.5 rounded-xl transition flex items-center gap-1 font-medium">
                     <i class="fa-solid fa-rotate-left text-[10px]"></i> रीसेट
                 </button>
             </div>
 
-            <!-- सर्च बार -->
             <div class="relative w-full lg:w-64">
                 <i class="fa-solid fa-magnifying-glass absolute left-3 top-2.5 text-gray-500 text-xs"></i>
                 <input type="text" id="searchInput" onkeyup="renderCurrentView()" placeholder="185+ शेयर्स या सेक्टर खोजें..." class="w-full bg-gray-900 border border-gray-700 text-xs text-white pl-8 pr-3 py-1.5 rounded-xl focus:outline-none focus:border-blue-500">
@@ -211,6 +207,7 @@
             <table class="w-full text-left border-collapse">
                 <thead>
                     <tr class="border-b border-gray-800 text-xs text-gray-400 uppercase bg-gray-900/80">
+                        <th class="p-3">⭐</th>
                         <th class="p-3">NSE सिंबल (TradingView)</th>
                         <th class="p-3">सेक्टर</th>
                         <th class="p-3 cursor-pointer hover:text-white select-none" onclick="handleSort('price')">
@@ -219,18 +216,14 @@
                         <th class="p-3 cursor-pointer hover:text-white select-none text-blue-400" onclick="handleSort('pChange')">
                             आज का बदलाव (%) <span id="sort-pChange" class="text-[10px]">▼</span>
                         </th>
-                        <th class="p-3 cursor-pointer hover:text-white select-none" onclick="handleSort('pChange5m')">
-                            5M बदलाव (%) <span id="sort-pChange5m" class="text-[10px]">↕</span>
-                        </th>
-                        <th class="p-3 cursor-pointer hover:text-white select-none" onclick="handleSort('pChange15m')">
-                            15M बदलाव (%) <span id="sort-pChange15m" class="text-[10px]">↕</span>
-                        </th>
+                        <th class="p-3 text-cyan-400">VWAP & CPR</th>
                         <th class="p-3 cursor-pointer hover:text-white select-none text-amber-400" onclick="handleSort('volMultiplier')">
                             वॉल्यूम (1M Rel) <span id="sort-volMultiplier" class="text-[10px]">↕</span>
                         </th>
                         <th class="p-3 cursor-pointer hover:text-white select-none text-purple-400" onclick="handleSort('smartMoney')">
                             स्मार्ट मनी फ्लो <span id="sort-smartMoney" class="text-[10px]">↕</span>
                         </th>
+                        <th class="p-3 text-center">स्पार्कलाइन ट्रेंड</th>
                         <th class="p-3 text-center">चार्ट एक्शन</th>
                     </tr>
                 </thead>
@@ -246,12 +239,45 @@
 
     </main>
 
+    <!-- टेलीग्राम सेटिंग्स मॉडल -->
+    <div id="telegramModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-cardbg border border-gray-800 w-full max-w-md rounded-2xl shadow-2xl p-5 space-y-4">
+            <div class="flex justify-between items-center border-b border-gray-800 pb-3">
+                <h3 class="text-sm font-bold text-white flex items-center gap-2">
+                    <i class="fa-paper-plane text-blue-400"></i> टेलीग्राम बॉट अलर्ट सेटिंग्स
+                </h3>
+                <button onclick="closeTelegramModal()" class="text-gray-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <p class="text-xs text-gray-400 leading-relaxed">
+                अपना टेलीग्राम Bot Token और Chat ID डालें ताकि स्मार्ट मनी BUY/SELL अलर्ट सीधे आपके टेलीग्राम पर आए।
+            </p>
+            <div class="space-y-3 text-xs">
+                <div>
+                    <label class="text-gray-300 block mb-1">Telegram Bot Token:</label>
+                    <input type="text" id="tgBotToken" placeholder="123456789:ABCdefGhIJKlmNoPQ..." class="w-full bg-gray-900 border border-gray-700 text-white p-2.5 rounded-xl focus:outline-none focus:border-blue-500">
+                </div>
+                <div>
+                    <label class="text-gray-300 block mb-1">Telegram Chat ID / Channel ID:</label>
+                    <input type="text" id="tgChatId" placeholder="-1001234567890" class="w-full bg-gray-900 border border-gray-700 text-white p-2.5 rounded-xl focus:outline-none focus:border-blue-500">
+                </div>
+            </div>
+            <div class="pt-2 flex justify-end gap-2">
+                <button onclick="closeTelegramModal()" class="bg-gray-800 hover:bg-gray-700 text-gray-300 px-4 py-2 rounded-xl text-xs font-bold">रद्द करें</button>
+                <button onclick="saveTelegramConfig()" class="bg-blue-600 hover:bg-blue-500 text-white px-4 py-2 rounded-xl text-xs font-bold">सेव करें</button>
+            </div>
+        </div>
+    </div>
+
     <script>
         let ws;
         let stocksMap = {};
         let activeTab = 'all';
         let isBacktestMode = false;
+        let isAudioAlertOn = true;
         
+        let favoritesSet = new Set(JSON.parse(localStorage.getItem('my_favorite_stocks') || '[]'));
+        let previousSmartSignals = {};
+
         let timeSlotsList = [];
         let snapshotsMapData = {};
         let isAutoplayRunning = false;
@@ -260,15 +286,89 @@
         let currentSortColumn = 'pChange';
         let currentSortDirection = 'desc';
 
+        function playBeepSound() {
+            if (!isAudioAlertOn) return;
+            try {
+                const ctx = new (window.AudioContext || window.webkitAudioContext)();
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(880, ctx.currentTime); // High pitch A5
+                gain.gain.setValueAtTime(0.1, ctx.currentTime);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start();
+                osc.stop(ctx.currentTime + 0.25);
+            } catch (e) {}
+        }
+
+        function toggleAudioAlert() {
+            isAudioAlertOn = !isAudioAlertOn;
+            const btn = document.getElementById('soundToggleBtn');
+            const icon = document.getElementById('soundIcon');
+            const text = document.getElementById('soundText');
+
+            if (isAudioAlertOn) {
+                btn.className = "bg-gray-800 hover:bg-gray-700 border border-gray-700 text-amber-400 text-xs px-3 py-2 rounded-xl font-bold flex items-center gap-1.5 transition";
+                icon.className = "fa-solid fa-volume-high";
+                text.textContent = "साउंड ON";
+                playBeepSound();
+            } else {
+                btn.className = "bg-gray-800 hover:bg-gray-700 border border-gray-700 text-gray-500 text-xs px-3 py-2 rounded-xl font-bold flex items-center gap-1.5 transition";
+                icon.className = "fa-solid fa-volume-xmark";
+                text.textContent = "साउंड OFF";
+            }
+        }
+
+        function toggleFavorite(symbol, event) {
+            if (event) event.stopPropagation();
+            if (favoritesSet.has(symbol)) {
+                favoritesSet.delete(symbol);
+            } else {
+                favoritesSet.add(symbol);
+            }
+            localStorage.setItem('my_favorite_stocks', JSON.stringify(Array.from(favoritesSet)));
+            renderCurrentView();
+        }
+
+        function openTelegramModal() {
+            document.getElementById('telegramModal').classList.remove('hidden');
+        }
+
+        function closeTelegramModal() {
+            document.getElementById('telegramModal').classList.add('hidden');
+        }
+
+        async function saveTelegramConfig() {
+            const botToken = document.getElementById('tgBotToken').value.trim();
+            const chatId = document.getElementById('tgChatId').value.trim();
+
+            if (!botToken || !chatId) {
+                alert("कृपया Bot Token और Chat ID दोनों दर्ज करें!");
+                return;
+            }
+
+            try {
+                const res = await fetch('/api/telegram-config', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ botToken, chatId })
+                });
+                const data = await res.json();
+                if (data.success) {
+                    alert("टेलीग्राम सेटिंग्स सफलतापूर्वक सेव हो गईं!");
+                    closeTelegramModal();
+                } else {
+                    alert("एरर: " + data.message);
+                }
+            } catch (e) {
+                alert("सर्वर से कनेक्ट नहीं हो सका!");
+            }
+        }
+
         function initWebSocket() {
             const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-            let wsUrl;
-            
-            if (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') {
-                wsUrl = `${protocol}//${window.location.hostname}:3000`;
-            } else {
-                wsUrl = `${protocol}//${window.location.host}`;
-            }
+            const wsUrl = `${protocol}//${window.location.host}`;
 
             ws = new WebSocket(wsUrl);
 
@@ -285,7 +385,18 @@
 
                     if (!isBacktestMode) {
                         if (data.timestamp) document.getElementById('lastUpdatedTime').textContent = data.timestamp;
-                        data.stocks.forEach(s => { stocksMap[s.symbol] = s; });
+                        
+                        let hasNewSmartSignal = false;
+                        data.stocks.forEach(s => {
+                            if (previousSmartSignals[s.symbol] !== s.smartMoney && (s.smartMoney === 'BUY' || s.smartMoney === 'SELL')) {
+                                hasNewSmartSignal = true;
+                            }
+                            previousSmartSignals[s.symbol] = s.smartMoney;
+                            stocksMap[s.symbol] = s;
+                        });
+
+                        if (hasNewSmartSignal) playBeepSound();
+
                         updateRadarSummary();
                         renderCurrentView();
                     }
@@ -302,32 +413,20 @@
             const stocks = Object.values(stocksMap);
             if (stocks.length === 0) return;
 
-            // 1. टॉप स्मार्ट मनी BUY
             const smartBuys = stocks.filter(s => s.smartMoney === 'BUY').sort((a, b) => b.pChange - a.pChange);
             const topBuy = smartBuys[0];
-            if (topBuy) {
-                document.getElementById('radarSmartBuy').textContent = `${topBuy.symbol} (+${topBuy.pChange.toFixed(2)}%)`;
-            } else {
-                document.getElementById('radarSmartBuy').textContent = "कोई नहीं (Neutral)";
-            }
+            document.getElementById('radarSmartBuy').textContent = topBuy ? `${topBuy.symbol} (+${topBuy.pChange.toFixed(2)}%)` : "कोई नहीं (Neutral)";
 
-            // 2. टॉप स्मार्ट मनी SELL
             const smartSells = stocks.filter(s => s.smartMoney === 'SELL').sort((a, b) => a.pChange - b.pChange);
             const topSell = smartSells[0];
-            if (topSell) {
-                document.getElementById('radarSmartSell').textContent = `${topSell.symbol} (${topSell.pChange.toFixed(2)}%)`;
-            } else {
-                document.getElementById('radarSmartSell').textContent = "कोई नहीं (Neutral)";
-            }
+            document.getElementById('radarSmartSell').textContent = topSell ? `${topSell.symbol} (${topSell.pChange.toFixed(2)}%)` : "कोई नहीं (Neutral)";
 
-            // 3. 1M-हाई वॉल्यूम शॉकर्स
             const volLeaders = [...stocks].sort((a, b) => (b.monthlyVolMult || b.volMultiplier) - (a.monthlyVolMult || a.volMultiplier));
             const topVol = volLeaders[0];
             if (topVol) {
                 document.getElementById('radarVolLeader').textContent = `${topVol.symbol} (${(topVol.monthlyVolMult || topVol.volMultiplier).toFixed(1)}x Vol)`;
             }
 
-            // 4. सेक्टर लीडर
             const sectorSums = {};
             stocks.forEach(s => {
                 const sec = s.sector || "OTHERS";
@@ -360,13 +459,13 @@
             if (isBacktestMode) {
                 badge.className = "text-[10px] bg-amber-500/20 text-amber-400 border border-amber-500/40 px-2 py-0.5 rounded-full font-bold";
                 badge.textContent = "TIME TRAVEL MODE";
-                btnText.textContent = "लाइव मोड (Go Live)";
+                btnText.textContent = "लाइव मोड";
                 sliderCont.classList.remove('hidden');
                 handleSliderInput(document.getElementById('timeSlider').value);
             } else {
                 badge.className = "text-[10px] bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 px-2 py-0.5 rounded-full font-bold";
                 badge.textContent = "LIVE MODE";
-                btnText.textContent = "टाइम ट्रेवल (Backtest)";
+                btnText.textContent = "टाइम ट्रेवल";
                 sliderCont.classList.add('hidden');
                 if (isAutoplayRunning) toggleAutoplay();
                 renderCurrentView();
@@ -449,18 +548,6 @@
                 currentSortColumn = columnKey;
                 currentSortDirection = 'desc';
             }
-
-            ['price', 'pChange', 'pChange5m', 'pChange15m', 'volMultiplier', 'smartMoney'].forEach(col => {
-                const span = document.getElementById(`sort-${col}`);
-                if (span) {
-                    if (col === currentSortColumn) {
-                        span.textContent = currentSortDirection === 'asc' ? '▲' : '▼';
-                    } else {
-                        span.textContent = '↕';
-                    }
-                }
-            });
-
             renderTable();
         }
 
@@ -476,6 +563,24 @@
             }
         }
 
+        function generateSparklineSVG(hist, isPos) {
+            if (!hist || hist.length < 2) return `<span class="text-gray-600">--</span>`;
+            const min = Math.min(...hist);
+            const max = Math.max(...hist);
+            const range = (max - min) || 1;
+            const width = 80;
+            const height = 22;
+
+            const points = hist.map((val, idx) => {
+                const x = (idx / (hist.length - 1)) * width;
+                const y = height - ((val - min) / range) * (height - 4) - 2;
+                return `${x.toFixed(1)},${y.toFixed(1)}`;
+            }).join(' ');
+
+            const color = isPos ? '#10b981' : '#ef4444';
+            return `<svg class="w-20 h-6 inline-block" viewBox="0 0 80 22"><polyline fill="none" stroke="${color}" stroke-width="2" points="${points}"/></svg>`;
+        }
+
         function getFilteredStocks() {
             let stocks = Object.values(stocksMap);
             const query = document.getElementById('searchInput').value.toUpperCase().trim();
@@ -484,91 +589,40 @@
             const volFilter = document.getElementById('filterVolume').value;
             const smartFilter = document.getElementById('filterSmartMoney').value;
 
-            // 1. सर्च क्वेरी
             if (query) {
                 stocks = stocks.filter(s => s.symbol.includes(query) || s.sector.includes(query));
             }
 
-            // 2. मुख्य स्कैनर टैब
-            if (activeTab === 'smartmoney') {
+            if (activeTab === 'favorites') {
+                stocks = stocks.filter(s => favoritesSet.has(s.symbol));
+            } else if (activeTab === 'cpr-vwap') {
+                stocks = stocks.filter(s => (s.cpr && s.cpr.isNarrow) || (s.price > s.vwap));
+            } else if (activeTab === 'smartmoney') {
                 stocks = stocks.filter(s => s.smartMoney === 'BUY' || s.smartMoney === 'SELL');
             } else if (activeTab === 'monthly-vol') {
                 stocks = stocks.filter(s => (s.isMonthlyHighVol || (s.volMultiplier >= 2.0)) && (s.smartMoney === 'BUY' || s.smartMoney === 'SELL'));
             } else if (activeTab === '5m-bullish') {
                 stocks = stocks.filter(s => s.pChange5m >= 0.6);
-            } else if (activeTab === '5m-bearish') {
-                stocks = stocks.filter(s => s.pChange5m <= -0.6);
-            } else if (activeTab === '15m-bullish') {
-                stocks = stocks.filter(s => s.pChange15m >= 1.2 || s.breakout);
             }
 
-            // 3. आज का बदलाव (%) फ़िल्टर
-            if (changeFilter === 'TOP_GAINERS') {
-                stocks = stocks.filter(s => s.pChange >= 2.0);
-            } else if (changeFilter === 'TOP_LOSERS') {
-                stocks = stocks.filter(s => s.pChange <= -2.0);
-            } else if (changeFilter === 'BULLISH_ONLY') {
-                stocks = stocks.filter(s => s.pChange > 0);
-            } else if (changeFilter === 'BEARISH_ONLY') {
-                stocks = stocks.filter(s => s.pChange < 0);
-            }
+            if (changeFilter === 'TOP_GAINERS') stocks = stocks.filter(s => s.pChange >= 2.0);
+            if (changeFilter === 'TOP_LOSERS') stocks = stocks.filter(s => s.pChange <= -2.0);
+            if (changeFilter === 'BULLISH_ONLY') stocks = stocks.filter(s => s.pChange > 0);
+            if (changeFilter === 'BEARISH_ONLY') stocks = stocks.filter(s => s.pChange < 0);
 
-            // 4. वॉल्यूम मल्टीप्लायर फ़िल्टर
-            if (volFilter === 'HIGH_VOL_15') {
-                stocks = stocks.filter(s => (s.volMultiplier || 1) >= 1.5);
-            } else if (volFilter === 'HIGH_VOL_25') {
-                stocks = stocks.filter(s => (s.volMultiplier || 1) >= 2.5);
-            } else if (volFilter === 'MONTHLY_HIGH') {
-                stocks = stocks.filter(s => (s.monthlyVolMult || s.volMultiplier || 1) >= 2.8);
-            }
+            if (volFilter === 'HIGH_VOL_15') stocks = stocks.filter(s => (s.volMultiplier || 1) >= 1.5);
+            if (volFilter === 'HIGH_VOL_25') stocks = stocks.filter(s => (s.volMultiplier || 1) >= 2.5);
 
-            // 5. स्मार्ट मनी फ्लो फ़िल्टर
-            if (smartFilter === 'SMART_BUY') {
-                stocks = stocks.filter(s => s.smartMoney === 'BUY');
-            } else if (smartFilter === 'SMART_SELL') {
-                stocks = stocks.filter(s => s.smartMoney === 'SELL');
-            } else if (smartFilter === 'SMART_ANY') {
-                stocks = stocks.filter(s => s.smartMoney === 'BUY' || s.smartMoney === 'SELL');
-            }
+            if (smartFilter === 'SMART_BUY') stocks = stocks.filter(s => s.smartMoney === 'BUY');
+            if (smartFilter === 'SMART_SELL') stocks = stocks.filter(s => s.smartMoney === 'SELL');
 
-            // 6. कॉलम सॉर्टिंग लागू करें
             stocks.sort((a, b) => {
-                let valA = a[currentSortColumn];
-                let valB = b[currentSortColumn];
-
-                if (typeof valA === 'string') {
-                    return currentSortDirection === 'asc' ? valA.localeCompare(valB) : valB.localeCompare(valA);
-                }
-
-                valA = valA || 0;
-                valB = valB || 0;
-
+                let valA = a[currentSortColumn] || 0;
+                let valB = b[currentSortColumn] || 0;
                 return currentSortDirection === 'asc' ? valA - valB : valB - valA;
             });
 
             return stocks;
-        }
-
-        function getHeatmapIntensityStyle(pct) {
-            const val = parseFloat(pct) || 0;
-            if (val >= 3.0) return 'bg-emerald-600 border-emerald-400 text-white font-black shadow-lg shadow-emerald-900/50';
-            if (val >= 1.8) return 'bg-emerald-700 border-emerald-500 text-emerald-50 font-bold';
-            if (val >= 0.8) return 'bg-emerald-800/80 border-emerald-600/70 text-emerald-100 font-semibold';
-            if (val > 0) return 'bg-emerald-950/60 border-emerald-700/50 text-emerald-300';
-            if (val === 0) return 'bg-gray-900 border-gray-800 text-gray-400';
-            if (val > -0.8) return 'bg-rose-950/60 border-rose-700/50 text-rose-300';
-            if (val > -1.8) return 'bg-rose-800/80 border-rose-600/70 text-rose-100 font-semibold';
-            if (val > -3.0) return 'bg-rose-700 border-rose-500 text-rose-50 font-bold';
-            return 'bg-rose-600 border-rose-400 text-white font-black shadow-lg shadow-rose-900/50';
-        }
-
-        function getSectorHeaderStyle(pct) {
-            const val = parseFloat(pct) || 0;
-            if (val >= 1.5) return 'bg-emerald-900/80 border-emerald-500/60 text-emerald-300';
-            if (val > 0) return 'bg-emerald-950/50 border-emerald-700/40 text-emerald-400';
-            if (val === 0) return 'bg-gray-900 border-gray-800 text-gray-300';
-            if (val > -1.5) return 'bg-rose-950/50 border-rose-700/40 text-rose-400';
-            return 'bg-rose-900/80 border-rose-500/60 text-rose-300';
         }
 
         function renderTable() {
@@ -577,14 +631,13 @@
             document.getElementById('stockCount').textContent = stocks.length;
 
             if (stocks.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="9" class="text-center py-8 text-gray-500">कोई स्टॉक फिल्टर शर्त से मेल नहीं खाया। फ़िल्टर रीसेट करके देखें।</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="10" class="text-center py-8 text-gray-500">कोई स्टॉक फिल्टर शर्त से मेल नहीं खाया। फ़िल्टर रीसेट करके देखें।</td></tr>`;
                 return;
             }
 
             tbody.innerHTML = stocks.map(s => {
                 const isPos = s.pChange >= 0;
-                const is5mPos = s.pChange5m >= 0;
-                const is15mPos = s.pChange15m >= 0;
+                const isFav = favoritesSet.has(s.symbol);
 
                 let smartMoneyTag = '<span class="text-gray-500">सामान्य (Neutral)</span>';
                 if (s.smartMoney === 'BUY') {
@@ -593,8 +646,23 @@
                     smartMoneyTag = '<span class="bg-rose-500/20 text-rose-400 border border-rose-500/40 px-2 py-0.5 rounded font-bold"><i class="fa-solid fa-arrow-down-wide-short mr-1"></i>स्मार्ट मनी SELL</span>';
                 }
 
+                let cprVwapTag = '';
+                if (s.cpr && s.cpr.isNarrow) {
+                    cprVwapTag += '<span class="bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 px-1.5 py-0.5 rounded font-bold text-[10px] mr-1">Narrow CPR</span>';
+                }
+                if (s.price > s.vwap && s.vwap > 0) {
+                    cprVwapTag += '<span class="text-[10px] text-emerald-400 font-bold">> VWAP</span>';
+                }
+
+                const sparkline = generateSparklineSVG(s.priceHistory, isPos);
+
                 return `
                     <tr class="hover:bg-gray-800/50 transition">
+                        <td class="p-3 text-center">
+                            <button onclick="toggleFavorite('${s.symbol}', event)" class="text-base focus:outline-none">
+                                <i class="fa-star ${isFav ? 'fa-solid text-amber-400' : 'fa-regular text-gray-600 hover:text-amber-400'}"></i>
+                            </button>
+                        </td>
                         <td class="p-3 font-bold text-white">
                             <button onclick="openTradingViewChart('${s.symbol}')" class="text-blue-400 hover:text-blue-300 hover:underline flex items-center gap-1.5">
                                 ${s.symbol}
@@ -606,17 +674,13 @@
                         <td class="p-3 font-bold ${isPos ? 'text-emerald-400' : 'text-rose-400'}">
                             ${isPos ? '+' : ''}${s.pChange.toFixed(2)}%
                         </td>
-                        <td class="p-3 font-bold ${is5mPos ? 'text-emerald-400' : 'text-rose-400'}">
-                            ${is5mPos ? '+' : ''}${s.pChange5m}%
-                        </td>
-                        <td class="p-3 font-bold ${is15mPos ? 'text-emerald-400' : 'text-rose-400'}">
-                            ${is15mPos ? '+' : ''}${s.pChange15m}%
-                        </td>
+                        <td class="p-3">${cprVwapTag || '<span class="text-gray-600">--</span>'}</td>
                         <td class="p-3 text-gray-300 font-bold">
                             ${s.volMultiplier || '1.0'}x
                             ${s.isMonthlyHighVol ? '<span class="text-[9px] bg-amber-500/20 text-amber-400 border border-amber-500/40 px-1 py-0.2 rounded ml-1 font-bold">1M High</span>' : ''}
                         </td>
                         <td class="p-3">${smartMoneyTag}</td>
+                        <td class="p-3 text-center">${sparkline}</td>
                         <td class="p-3 text-center">
                             <button onclick="openTradingViewChart('${s.symbol}')" class="bg-blue-600/20 hover:bg-blue-600 border border-blue-500/40 text-blue-300 hover:text-white px-2.5 py-1 rounded-lg text-xs font-semibold flex items-center gap-1 mx-auto transition">
                                 <i class="fa-solid fa-chart-candlestick"></i> TV Chart
@@ -643,29 +707,23 @@
                 const avgChange = parseFloat((secStocks.reduce((sum, s) => sum + s.pChange, 0) / secStocks.length).toFixed(2));
                 const isPos = avgChange >= 0;
 
-                const sectorHeaderClass = getSectorHeaderStyle(avgChange);
-
                 return `
                     <div class="bg-cardbg border border-gray-800 rounded-2xl p-4 shadow-xl flex flex-col gap-3">
                         <div class="flex justify-between items-center border-b border-gray-800/80 pb-2.5">
                             <span class="font-bold text-white text-sm flex items-center gap-1.5">
-                                <i class="fa-solid fa-layer-group text-blue-400 text-xs"></i>
-                                ${secName}
+                                <i class="fa-solid fa-layer-group text-blue-400 text-xs"></i> ${secName}
                             </span>
-                            <span class="text-xs font-extrabold px-3 py-1 rounded-full border ${sectorHeaderClass}">
+                            <span class="text-xs font-extrabold px-3 py-1 rounded-full border ${isPos ? 'bg-emerald-900/80 border-emerald-500 text-emerald-300' : 'bg-rose-900/80 border-rose-500 text-rose-300'}">
                                 ${isPos ? '+' : ''}${avgChange.toFixed(2)}%
                             </span>
                         </div>
                         <div class="grid grid-cols-2 gap-2.5">
-                            ${secStocks.map(s => {
-                                const tileClass = getHeatmapIntensityStyle(s.pChange);
-                                return `
-                                    <div onclick="openTradingViewChart('${s.symbol}')" class="p-2.5 rounded-xl border ${tileClass} cursor-pointer hover:scale-105 transition-all shadow-md flex justify-between items-center">
-                                        <span class="font-bold text-xs truncate mr-1">${s.symbol}</span>
-                                        <span class="text-xs font-extrabold shrink-0">${s.pChange >= 0 ? '+' : ''}${s.pChange.toFixed(1)}%</span>
-                                    </div>
-                                `;
-                            }).join('')}
+                            ${secStocks.map(s => `
+                                <div onclick="openTradingViewChart('${s.symbol}')" class="p-2.5 rounded-xl border ${s.pChange >= 0 ? 'bg-emerald-950/60 border-emerald-700/50 text-emerald-300' : 'bg-rose-950/60 border-rose-700/50 text-rose-300'} cursor-pointer hover:scale-105 transition-all flex justify-between items-center">
+                                    <span class="font-bold text-xs truncate mr-1">${s.symbol}</span>
+                                    <span class="text-xs font-extrabold">${s.pChange >= 0 ? '+' : ''}${s.pChange.toFixed(1)}%</span>
+                                </div>
+                            `).join('')}
                         </div>
                     </div>
                 `;
