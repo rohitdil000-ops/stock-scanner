@@ -19,8 +19,9 @@ const wss = new WebSocket.Server({ server });
 
 const JWT_SECRET = process.env.JWT_SECRET || 'NSE_SMART_SCANNER_SECRET_KEY_2026';
 const USERS_FILE = path.join(__dirname, 'users.json');
+const CONFIG_FILE = path.join(__dirname, 'config.json');
 
-// --- 1. यूजर डेटाबेस (File Based JSON Storage) ---
+// --- 1. यूजर डेटाबेस (File Based Storage) ---
 function loadUsers() {
     if (!fs.existsSync(USERS_FILE)) {
         const defaultAdmin = [{
@@ -48,7 +49,31 @@ function saveUsers(users) {
 
 let usersList = loadUsers();
 
-// --- 2. AUTHENTICATION & ADMIN APIs ---
+// --- 2. टेलीग्राम कॉन्फ़िगरेशन (Persistent File Storage) ---
+function loadConfig() {
+    const defaultConfig = {
+        botToken: process.env.TELEGRAM_BOT_TOKEN || '',
+        chatId: process.env.TELEGRAM_CHAT_ID || ''
+    };
+    if (!fs.existsSync(CONFIG_FILE)) {
+        fs.writeFileSync(CONFIG_FILE, JSON.stringify(defaultConfig, null, 2));
+        return defaultConfig;
+    }
+    try {
+        const data = fs.readFileSync(CONFIG_FILE, 'utf8');
+        return JSON.parse(data);
+    } catch (e) {
+        return defaultConfig;
+    }
+}
+
+function saveConfig(cfg) {
+    fs.writeFileSync(CONFIG_FILE, JSON.stringify(cfg, null, 2));
+}
+
+let telegramConfig = loadConfig();
+
+// --- 3. AUTHENTICATION & ADMIN APIs ---
 
 // साइनअप एपीआई
 app.post('/api/signup', async (req, res) => {
@@ -68,7 +93,7 @@ app.post('/api/signup', async (req, res) => {
         username: cleanUsername,
         passwordHash: await bcrypt.hash(password, 10),
         role: 'USER',
-        status: 'PENDING', // एडमिन एप्रूवल हेतु पेंडिंग
+        status: 'PENDING',
         createdAt: new Date().toISOString()
     };
 
@@ -130,7 +155,7 @@ function authenticateToken(req, res, next) {
     });
 }
 
-// एडमिन केवल यूज़र्स लिस्ट देखे
+// एडमिन यूज़र्स लिस्ट
 app.get('/api/admin/users', authenticateToken, (req, res) => {
     if (req.user.role !== 'ADMIN') {
         return res.status(403).json({ success: false, message: 'केवल एडमिन को एक्सेस है!' });
@@ -145,12 +170,12 @@ app.get('/api/admin/users', authenticateToken, (req, res) => {
     res.json({ success: true, users: safeUsers });
 });
 
-// एडमिन द्वारा एप्रूव / रिजेक्ट एपीआई
+// एडमिन एप्रूव / रिजेक्ट
 app.post('/api/admin/approve', authenticateToken, (req, res) => {
     if (req.user.role !== 'ADMIN') {
         return res.status(403).json({ success: false, message: 'केवल एडमिन को एक्सेस है!' });
     }
-    const { userId, action } = req.body; // action: 'APPROVED' or 'REJECTED'
+    const { userId, action } = req.body;
     const targetUser = usersList.find(u => u.id === userId);
 
     if (!targetUser) {
@@ -167,7 +192,53 @@ app.post('/api/admin/approve', authenticateToken, (req, res) => {
     res.json({ success: true, message: `यूज़र ${targetUser.username} का स्टेटस '${targetUser.status}' कर दिया गया है!` });
 });
 
-// --- 3. NSE STOCKS & SCANNER ENGINE ---
+// एडमिन द्वारा अपनी आईडी व पासवर्ड बदलने की एपीआई
+app.post('/api/admin/change-credentials', authenticateToken, async (req, res) => {
+    if (req.user.role !== 'ADMIN') {
+        return res.status(403).json({ success: false, message: 'केवल एडमिन को एक्सेस है!' });
+    }
+    const { newUsername, newPassword } = req.body;
+
+    if (!newUsername || !newPassword || newUsername.trim().length < 3 || newPassword.length < 4) {
+        return res.status(400).json({ success: false, message: 'कृपया वैध नया यूजरनेम और कम से कम 4 अक्षरों का पासवर्ड डालें।' });
+    }
+
+    const cleanUsername = newUsername.trim().toLowerCase();
+    const adminUser = usersList.find(u => u.id === req.user.id || u.role === 'ADMIN');
+
+    if (!adminUser) {
+        return res.status(404).json({ success: false, message: 'एडमिन यूजर नहीं मिला!' });
+    }
+
+    adminUser.username = cleanUsername;
+    adminUser.passwordHash = await bcrypt.hash(newPassword, 10);
+    saveUsers(usersList);
+
+    res.json({ success: true, message: 'एडमिन आईडी व पासवर्ड सफलतापूर्वक बदल गए हैं! कृपया नए पासवर्ड से पुनः लॉगिन करें।' });
+});
+
+// टेलीग्राम कॉन्फ़िग पाने की एपीआई (GET)
+app.get('/api/telegram-config', authenticateToken, (req, res) => {
+    res.json({
+        success: true,
+        botToken: telegramConfig.botToken || '',
+        chatId: telegramConfig.chatId || ''
+    });
+});
+
+// टेलीग्राम कॉन्फ़िग सेव करने की एपीआई (POST)
+app.post('/api/telegram-config', authenticateToken, (req, res) => {
+    const { botToken, chatId } = req.body;
+    if (botToken && chatId) {
+        telegramConfig.botToken = botToken.trim();
+        telegramConfig.chatId = chatId.trim();
+        saveConfig(telegramConfig);
+        return res.json({ success: true, message: "टेलीग्राम क्रेडेंशियल सुरक्षित रूप से सेव हो गए हैं!" });
+    }
+    res.status(400).json({ success: false, message: "अमान्य बॉट टोकन या चैट आईडी" });
+});
+
+// --- 4. NSE STOCKS & SCANNER ENGINE ---
 
 const NSE_HEADERS = {
     'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
@@ -220,11 +291,6 @@ let nseCookies = '';
 let cookieExpiryTime = 0;
 let liveStockStore = {};
 let alertHistory = {};
-
-let telegramConfig = {
-    botToken: process.env.TELEGRAM_BOT_TOKEN || '',
-    chatId: process.env.TELEGRAM_CHAT_ID || ''
-};
 
 const TIME_SLOTS = [];
 (function generateTimeSlots() {
@@ -536,16 +602,6 @@ function broadcastToClients() {
     });
 }
 
-app.post('/api/telegram-config', authenticateToken, (req, res) => {
-    const { botToken, chatId } = req.body;
-    if (botToken && chatId) {
-        telegramConfig.botToken = botToken;
-        telegramConfig.chatId = chatId;
-        return res.json({ success: true, message: "टेलीग्राम क्रेडेंशियल अपडेट हो गए हैं!" });
-    }
-    res.status(400).json({ success: false, message: "अमान्य बॉट टोकन या चैट आईडी" });
-});
-
 setInterval(async () => {
     await fetchLiveData();
     broadcastToClients();
@@ -555,7 +611,6 @@ setInterval(async () => {
 wss.on('connection', (ws, req) => {
     ws.isApproved = false;
 
-    // URL से टोकन पाना ws://domain?token=...
     const urlParams = new URLSearchParams(req.url.replace('/?', ''));
     const token = urlParams.get('token');
 

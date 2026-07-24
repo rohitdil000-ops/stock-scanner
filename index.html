@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>NSE प्रो लाइव स्टॉक स्कैनर (Auth + Admin Panel)</title>
+    <title>NSE प्रो इंट्राडे मास्टर व स्मार्ट मनी स्कैनर</title>
     <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
@@ -32,7 +32,7 @@
                 <div class="inline-flex bg-gradient-to-tr from-emerald-600 to-blue-600 p-3 rounded-2xl shadow-lg mb-2">
                     <i class="fa-solid fa-shield-halved text-2xl text-white"></i>
                 </div>
-                <h2 class="text-xl font-bold text-white">NSE प्रो स्टॉक स्कैनर</h2>
+                <h2 class="text-xl font-bold text-white">NSE प्रो इंट्राडे स्कैनर</h2>
                 <p class="text-xs text-gray-400">लाइव डेटा एक्सेस हेतु साइन-इन या रजिस्ट्रेशन करें</p>
             </div>
 
@@ -49,7 +49,7 @@
             <form id="loginForm" onsubmit="handleLogin(event)" class="space-y-4">
                 <div>
                     <label class="block text-xs font-semibold text-gray-300 mb-1">यूजरनेम (Username):</label>
-                    <input type="text" id="loginUsername" required placeholder="उदा: admin या rahul123" class="w-full bg-gray-900 border border-gray-700 text-white p-2.5 rounded-xl text-xs focus:outline-none focus:border-blue-500">
+                    <input type="text" id="loginUsername" required placeholder="उदा: admin या trader123" class="w-full bg-gray-900 border border-gray-700 text-white p-2.5 rounded-xl text-xs focus:outline-none focus:border-blue-500">
                 </div>
                 <div>
                     <label class="block text-xs font-semibold text-gray-300 mb-1">पासवर्ड (Password):</label>
@@ -82,14 +82,15 @@
         <div class="bg-cardbg border border-gray-800 w-full max-w-2xl rounded-2xl shadow-2xl p-5 space-y-4 max-h-[85vh] flex flex-col">
             <div class="flex justify-between items-center border-b border-gray-800 pb-3">
                 <h3 class="text-sm font-bold text-white flex items-center gap-2">
-                    <i class="fa-solid fa-user-gear text-purple-400"></i> एडमिन यूज़र प्रबंधन पैनल (Admin User Approval)
+                    <i class="fa-solid fa-user-gear text-purple-400"></i> एडमिन पैनल व यूज़र मैनेजमेंट
                 </h3>
                 <button onclick="closeAdminModal()" class="text-gray-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
             </div>
             
-            <p class="text-xs text-gray-400">नए रजिस्टर्ड यूज़र्स को अप्रूव (Approve) करें ताकि वे लाइव स्कैनर देख सकें:</p>
+            <!-- सेक्शन 1: यूजर एप्रूवल टेबल -->
+            <p class="text-xs text-gray-400">नए रजिस्टर्ड यूज़र्स को एप्रूव (Approve) या ब्लॉक करें:</p>
 
-            <div class="overflow-y-auto flex-1">
+            <div class="overflow-y-auto max-h-48 border border-gray-800 rounded-xl">
                 <table class="w-full text-left text-xs border-collapse">
                     <thead>
                         <tr class="bg-gray-900 text-gray-400 uppercase border-b border-gray-800">
@@ -104,6 +105,28 @@
                     </tbody>
                 </table>
             </div>
+
+            <!-- सेक्शन 2: एडमिन अपनी ID व Password बदलने का फ़ॉर्म -->
+            <div class="border-t border-gray-800 pt-3 space-y-3">
+                <h4 class="text-xs font-bold text-amber-400 flex items-center gap-1.5">
+                    <i class="fa-solid fa-key"></i> एडमिन आईडी व पासवर्ड बदलें (Change Admin Credentials)
+                </h4>
+                <form onsubmit="handleAdminCredentialsChange(event)" class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                    <div>
+                        <label class="block text-gray-400 mb-1">नया Admin Username:</label>
+                        <input type="text" id="newAdminUsername" required placeholder="उदा: admin_new" class="w-full bg-gray-900 border border-gray-700 text-white p-2 rounded-xl focus:outline-none focus:border-amber-500">
+                    </div>
+                    <div>
+                        <label class="block text-gray-400 mb-1">नया Admin Password:</label>
+                        <input type="password" id="newAdminPassword" required placeholder="••••••••" class="w-full bg-gray-900 border border-gray-700 text-white p-2 rounded-xl focus:outline-none focus:border-amber-500">
+                    </div>
+                    <div class="sm:col-span-2">
+                        <button type="submit" class="w-full bg-amber-600 hover:bg-amber-500 text-white font-bold py-2 rounded-xl transition text-xs shadow-lg">
+                            आईडी/पासवर्ड अपडेट करें
+                        </button>
+                    </div>
+                </form>
+            </div>
         </div>
     </div>
 
@@ -116,7 +139,7 @@
                 </div>
                 <div>
                     <h1 class="text-xl font-bold text-white flex items-center gap-2">
-                        NSE प्रो लाइव मोमेंटम व बैक-टेस्ट स्कैनर
+                        NSE प्रो इंट्राडे मास्टर व स्मार्ट मनी स्कैनर
                         <span id="modeBadge" class="text-[10px] bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 px-2 py-0.5 rounded-full font-bold">LIVE MODE</span>
                     </h1>
                     <p class="text-xs text-gray-400">ट्रेडिंगव्यू डायरेक्ट • VWAP/CPR • टेलीग्राम/साउंड अलर्ट्स • 185+ शेयर्स</p>
@@ -328,7 +351,7 @@
                 <button onclick="closeTelegramModal()" class="text-gray-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
             </div>
             <p class="text-xs text-gray-400 leading-relaxed">
-                अपना टेलीग्राम Bot Token और Chat ID डालें ताकि स्मार्ट मनी BUY/SELL अलर्ट सीधे आपके टेलीग्राम पर आए।
+                अपना टेलीग्राम Bot Token और Chat ID डालें। यह डेटा सुरक्षित रूप से सर्वर की `config.json` में सेव रहेगा:
             </p>
             <div class="space-y-3 text-xs">
                 <div>
@@ -534,6 +557,32 @@
             } catch (e) {}
         }
 
+        async function handleAdminCredentialsChange(e) {
+            e.preventDefault();
+            const newUsername = document.getElementById('newAdminUsername').value.trim();
+            const newPassword = document.getElementById('newAdminPassword').value.trim();
+
+            if (!confirm(`क्या आप अपनी एडमिन आईडी बदल कर '${newUsername}' करना चाहते हैं?`)) return;
+
+            try {
+                const res = await fetch('/api/admin/change-credentials', {
+                    method: 'POST',
+                    headers: { 
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${authToken}`
+                    },
+                    body: JSON.stringify({ newUsername, newPassword })
+                });
+                const data = await res.json();
+                alert(data.message);
+                if (data.success) {
+                    handleLogout();
+                }
+            } catch (err) {
+                alert("सर्वर से कनेक्ट नहीं हो सका!");
+            }
+        }
+
         function playBeepSound() {
             if (!isAudioAlertOn) return;
             try {
@@ -579,8 +628,18 @@
             renderCurrentView();
         }
 
-        function openTelegramModal() {
+        async function openTelegramModal() {
             document.getElementById('telegramModal').classList.remove('hidden');
+            try {
+                const res = await fetch('/api/telegram-config', {
+                    headers: { 'Authorization': `Bearer ${authToken}` }
+                });
+                const data = await res.json();
+                if (data.success) {
+                    document.getElementById('tgBotToken').value = data.botToken || '';
+                    document.getElementById('tgChatId').value = data.chatId || '';
+                }
+            } catch (e) {}
         }
 
         function closeTelegramModal() {
@@ -607,7 +666,7 @@
                 });
                 const data = await res.json();
                 if (data.success) {
-                    alert("टेलीग्राम सेटिंग्स सफलतापूर्वक सेव हो गईं!");
+                    alert("टेलीग्राम सेटिंग्स सुरक्षित रूप से सेव हो गईं!");
                     closeTelegramModal();
                 } else {
                     alert("एरर: " + data.message);
