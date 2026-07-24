@@ -26,8 +26,8 @@
 <body class="bg-darkbg text-gray-200 font-sans min-h-screen flex flex-col">
 
     <!-- 🔑 ऑथेंटिकेशन मॉडल (Login / Register Overlay) -->
-    <div id="authOverlay" class="fixed inset-0 bg-black/90 backdrop-blur-md z-50 flex items-center justify-center p-4">
-        <div class="bg-cardbg border border-gray-800 w-full max-w-md rounded-2xl shadow-2xl p-6 space-y-5 relative">
+    <div id="authOverlay" class="fixed inset-0 bg-black/90 backdrop-blur-md z-50 flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-cardbg border border-gray-800 w-full max-w-md rounded-2xl shadow-2xl p-6 space-y-5 relative my-8">
             <div class="text-center space-y-1">
                 <div class="inline-flex bg-gradient-to-tr from-emerald-600 to-blue-600 p-3 rounded-2xl shadow-lg mb-2">
                     <i class="fa-solid fa-shield-halved text-2xl text-white"></i>
@@ -60,15 +60,23 @@
                 </button>
             </form>
 
-            <!-- साइनअप फॉर्म -->
-            <form id="signupForm" onsubmit="handleSignup(event)" class="space-y-4 hidden">
+            <!-- साइनअप फॉर्म (ईमेल व मोबाइल कंपल्सरी) -->
+            <form id="signupForm" onsubmit="handleSignup(event)" class="space-y-3.5 hidden">
                 <div>
-                    <label class="block text-xs font-semibold text-gray-300 mb-1">नया यूजरनेम बनाएं:</label>
-                    <input type="text" id="signupUsername" required placeholder="उदा: trader_vicky" class="w-full bg-gray-900 border border-gray-700 text-white p-2.5 rounded-xl text-xs focus:outline-none focus:border-blue-500">
+                    <label class="block text-xs font-semibold text-gray-300 mb-1">यूजरनेम बनाएं *:</label>
+                    <input type="text" id="signupUsername" required placeholder="उदा: trader_vicky" class="w-full bg-gray-900 border border-gray-700 text-white p-2.5 rounded-xl text-xs focus:outline-none focus:border-emerald-500">
                 </div>
                 <div>
-                    <label class="block text-xs font-semibold text-gray-300 mb-1">पासवर्ड बनाएँ:</label>
-                    <input type="password" id="signupPassword" required placeholder="••••••••" class="w-full bg-gray-900 border border-gray-700 text-white p-2.5 rounded-xl text-xs focus:outline-none focus:border-blue-500">
+                    <label class="block text-xs font-semibold text-gray-300 mb-1">ईमेल आईडी (Email ID) *:</label>
+                    <input type="email" id="signupEmail" required placeholder="उदा: name@gmail.com" class="w-full bg-gray-900 border border-gray-700 text-white p-2.5 rounded-xl text-xs focus:outline-none focus:border-emerald-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-gray-300 mb-1">मोबाइल नंबर (Mobile No) *:</label>
+                    <input type="tel" id="signupMobile" required pattern="[0-9]{10}" placeholder="उदा: 9876543210" class="w-full bg-gray-900 border border-gray-700 text-white p-2.5 rounded-xl text-xs focus:outline-none focus:border-emerald-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-gray-300 mb-1">पासवर्ड बनाएं *:</label>
+                    <input type="password" id="signupPassword" required placeholder="••••••••" class="w-full bg-gray-900 border border-gray-700 text-white p-2.5 rounded-xl text-xs focus:outline-none focus:border-emerald-500">
                 </div>
                 <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white py-2.5 rounded-xl font-bold text-xs shadow-lg transition">
                     अकाउंट के लिए रजिस्टर करें <i class="fa-solid fa-user-plus ml-1"></i>
@@ -79,7 +87,7 @@
 
     <!-- 👑 एडमिन पैनल मॉडल (Admin Panel Overlay) -->
     <div id="adminModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
-        <div class="bg-cardbg border border-gray-800 w-full max-w-2xl rounded-2xl shadow-2xl p-5 space-y-4 max-h-[85vh] flex flex-col">
+        <div class="bg-cardbg border border-gray-800 w-full max-w-3xl rounded-2xl shadow-2xl p-5 space-y-4 max-h-[85vh] flex flex-col">
             <div class="flex justify-between items-center border-b border-gray-800 pb-3">
                 <h3 class="text-sm font-bold text-white flex items-center gap-2">
                     <i class="fa-solid fa-user-gear text-purple-400"></i> एडमिन पैनल व यूज़र मैनेजमेंट
@@ -88,15 +96,16 @@
             </div>
             
             <!-- सेक्शन 1: यूजर एप्रूवल टेबल -->
-            <p class="text-xs text-gray-400">नए रजिस्टर्ड यूज़र्स को एप्रूव (Approve) या ब्लॉक करें:</p>
+            <p class="text-xs text-gray-400">रजिस्टर्ड यूज़र्स की लिस्ट (ईमेल व मोबाइल वेरीफाई करके एप्रूव करें):</p>
 
-            <div class="overflow-y-auto max-h-48 border border-gray-800 rounded-xl">
+            <div class="overflow-y-auto max-h-52 border border-gray-800 rounded-xl">
                 <table class="w-full text-left text-xs border-collapse">
                     <thead>
                         <tr class="bg-gray-900 text-gray-400 uppercase border-b border-gray-800">
                             <th class="p-2.5">यूजरनेम</th>
-                            <th class="p-2.5">रोल (Role)</th>
-                            <th class="p-2.5">स्थिति (Status)</th>
+                            <th class="p-2.5">ईमेल (Email)</th>
+                            <th class="p-2.5">मोबाइल (Mobile)</th>
+                            <th class="p-2.5">स्थिति</th>
                             <th class="p-2.5 text-center">एक्शन</th>
                         </tr>
                     </thead>
@@ -142,7 +151,7 @@
                         NSE प्रो इंट्राडे मास्टर व स्मार्ट मनी स्कैनर
                         <span id="modeBadge" class="text-[10px] bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 px-2 py-0.5 rounded-full font-bold">LIVE MODE</span>
                     </h1>
-                    <p class="text-xs text-gray-400">ट्रेडिंगव्यू डायरेक्ट • VWAP/CPR • टेलीग्राम/साउंड अलर्ट्स • 185+ शेयर्स</p>
+                    <p class="text-xs text-gray-400">ट्रेडिंगव्यू डायरेक्ट • VWAP/CPR • 9/15 EMA • टेलीग्राम/साउंड अलर्ट्स • 185+ शेयर्स</p>
                 </div>
             </div>
 
@@ -239,10 +248,14 @@
             </div>
         </div>
 
+        <!-- 🎯 स्कैनर टैब्स -->
         <div class="flex flex-wrap items-center justify-between gap-3 border-b border-gray-800 pb-3">
             <div class="flex gap-2 overflow-x-auto pb-1 scrollbar-none" id="scannerTabs">
                 <button onclick="switchTab('all')" id="tab-all" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-blue-600 text-white flex items-center gap-1.5 shrink-0">
                     <i class="fa-solid fa-list"></i> सभी स्टॉक्स
+                </button>
+                <button onclick="switchTab('ema-crossover')" id="tab-ema-crossover" class="px-3.5 py-2 rounded-xl text-xs font-bold text-indigo-400 hover:bg-gray-800 border border-indigo-500/30 flex items-center gap-1.5 shrink-0">
+                    <i class="fa-solid fa-chart-line text-indigo-400"></i> 📈 9 & 15 EMA क्रासओवर (5m)
                 </button>
                 <button onclick="switchTab('favorites')" id="tab-favorites" class="px-3.5 py-2 rounded-xl text-xs font-bold text-amber-400 hover:bg-gray-800 border border-amber-500/30 flex items-center gap-1.5 shrink-0">
                     <i class="fa-solid fa-star text-amber-400"></i> ⭐ माय वॉचलिस्ट
@@ -255,9 +268,6 @@
                 </button>
                 <button onclick="switchTab('monthly-vol')" id="tab-monthly-vol" class="px-3.5 py-2 rounded-xl text-xs font-bold text-amber-400 hover:bg-gray-800 border border-amber-500/30 flex items-center gap-1.5 shrink-0">
                     <i class="fa-solid fa-fire text-amber-400"></i> 1M-हाई वॉल्यूम + स्मार्ट मनी
-                </button>
-                <button onclick="switchTab('5m-bullish')" id="tab-5m-bullish" class="px-3.5 py-2 rounded-xl text-xs font-bold text-emerald-400 hover:bg-gray-800 flex items-center gap-1.5 shrink-0">
-                    <i class="fa-solid fa-bolt"></i> 5M बुलिश
                 </button>
                 <button onclick="switchTab('sector-map')" id="tab-sector-map" class="px-3.5 py-2 rounded-xl text-xs font-bold text-amber-400 hover:bg-gray-800 flex items-center gap-1.5 shrink-0">
                     <i class="fa-solid fa-grip-vertical"></i> सेक्टर हीटमैप
@@ -321,6 +331,7 @@
                             आज का बदलाव (%) <span id="sort-pChange" class="text-[10px]">▼</span>
                         </th>
                         <th class="p-3 text-cyan-400">VWAP & CPR</th>
+                        <th class="p-3 text-indigo-400">9/15 EMA (5m)</th>
                         <th class="p-3 cursor-pointer hover:text-white select-none text-amber-400" onclick="handleSort('volMultiplier')">
                             वॉल्यूम (1M Rel) <span id="sort-volMultiplier" class="text-[10px]">↕</span>
                         </th>
@@ -467,6 +478,8 @@
         async function handleSignup(e) {
             e.preventDefault();
             const username = document.getElementById('signupUsername').value;
+            const email = document.getElementById('signupEmail').value;
+            const mobile = document.getElementById('signupMobile').value;
             const password = document.getElementById('signupPassword').value;
             const msgBox = document.getElementById('authMsg');
 
@@ -474,7 +487,7 @@
                 const res = await fetch('/api/signup', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ username, password })
+                    body: JSON.stringify({ username, email, mobile, password })
                 });
                 const data = await res.json();
 
@@ -524,7 +537,8 @@
                     tbody.innerHTML = data.users.map(u => `
                         <tr class="hover:bg-gray-800/60">
                             <td class="p-2.5 font-bold text-white">${u.username}</td>
-                            <td class="p-2.5 text-gray-400">${u.role}</td>
+                            <td class="p-2.5 text-gray-300">${u.email || 'N/A'}</td>
+                            <td class="p-2.5 text-gray-300">${u.mobile || 'N/A'}</td>
                             <td class="p-2.5 font-bold">
                                 ${u.status === 'APPROVED' ? '<span class="text-emerald-400">Approved</span>' : 
                                   u.status === 'PENDING' ? '<span class="text-amber-400">Pending</span>' : '<span class="text-rose-400">Rejected</span>'}
@@ -913,14 +927,14 @@
 
             if (activeTab === 'favorites') {
                 stocks = stocks.filter(s => favoritesSet.has(s.symbol));
+            } else if (activeTab === 'ema-crossover') {
+                stocks = stocks.filter(s => s.emaCross5m === 'BULLISH_CROSS' || s.emaCross5m === 'BEARISH_CROSS' || s.emaCross5m === 'BULLISH_ABOVE');
             } else if (activeTab === 'cpr-vwap') {
                 stocks = stocks.filter(s => (s.cpr && s.cpr.isNarrow) || (s.price > s.vwap));
             } else if (activeTab === 'smartmoney') {
                 stocks = stocks.filter(s => s.smartMoney === 'BUY' || s.smartMoney === 'SELL');
             } else if (activeTab === 'monthly-vol') {
                 stocks = stocks.filter(s => (s.isMonthlyHighVol || (s.volMultiplier >= 2.0)) && (s.smartMoney === 'BUY' || s.smartMoney === 'SELL'));
-            } else if (activeTab === '5m-bullish') {
-                stocks = stocks.filter(s => s.pChange5m >= 0.6);
             }
 
             if (changeFilter === 'TOP_GAINERS') stocks = stocks.filter(s => s.pChange >= 2.0);
@@ -949,7 +963,7 @@
             document.getElementById('stockCount').textContent = stocks.length;
 
             if (stocks.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="10" class="text-center py-8 text-gray-500">कोई स्टॉक फिल्टर शर्त से मेल नहीं खाया। फ़िल्टर रीसेट करके देखें।</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="11" class="text-center py-8 text-gray-500">कोई स्टॉक फिल्टर शर्त से मेल नहीं खाया। फ़िल्टर रीसेट करके देखें।</td></tr>`;
                 return;
             }
 
@@ -970,6 +984,15 @@
                 }
                 if (s.price > s.vwap && s.vwap > 0) {
                     cprVwapTag += '<span class="text-[10px] text-emerald-400 font-bold">> VWAP</span>';
+                }
+
+                let emaTag = '<span class="text-gray-600">Neutral</span>';
+                if (s.emaCross5m === 'BULLISH_CROSS') {
+                    emaTag = '<span class="bg-indigo-500/20 text-indigo-300 border border-indigo-500/40 px-1.5 py-0.5 rounded font-bold text-[10px]">9/15 Bull Cross 🚀</span>';
+                } else if (s.emaCross5m === 'BEARISH_CROSS') {
+                    emaTag = '<span class="bg-rose-500/20 text-rose-300 border border-rose-500/40 px-1.5 py-0.5 rounded font-bold text-[10px]">9/15 Bear Cross 📉</span>';
+                } else if (s.emaCross5m === 'BULLISH_ABOVE') {
+                    emaTag = '<span class="text-indigo-400 font-semibold text-[10px]">9 > 15 EMA</span>';
                 }
 
                 const sparkline = generateSparklineSVG(s.priceHistory, isPos);
@@ -993,6 +1016,7 @@
                             ${isPos ? '+' : ''}${s.pChange.toFixed(2)}%
                         </td>
                         <td class="p-3">${cprVwapTag || '<span class="text-gray-600">--</span>'}</td>
+                        <td class="p-3">${emaTag}</td>
                         <td class="p-3 text-gray-300 font-bold">
                             ${s.volMultiplier || '1.0'}x
                             ${s.isMonthlyHighVol ? '<span class="text-[9px] bg-amber-500/20 text-amber-400 border border-amber-500/40 px-1 py-0.2 rounded ml-1 font-bold">1M High</span>' : ''}

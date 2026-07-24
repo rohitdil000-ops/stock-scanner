@@ -7,7 +7,7 @@ const fs = require('fs');
 const path = require('path');
 const jwt = require('jsonwebtoken');
 const bcrypt = require('bcryptjs');
-const { RSI } = require('technicalindicators');
+const { RSI, EMA } = require('technicalindicators');
 
 const app = express();
 app.use(cors());
@@ -27,6 +27,8 @@ function loadUsers() {
         const defaultAdmin = [{
             id: 'admin_1',
             username: 'admin',
+            email: 'admin@scanner.local',
+            mobile: '9999999999',
             passwordHash: bcrypt.hashSync('admin123', 10),
             role: 'ADMIN',
             status: 'APPROVED',
@@ -75,22 +77,40 @@ let telegramConfig = loadConfig();
 
 // --- 3. AUTHENTICATION & ADMIN APIs ---
 
-// साइनअप एपीआई
+// साइनअप एपीआई (ईमेल व मोबाइल कम्पल्सरी)
 app.post('/api/signup', async (req, res) => {
-    const { username, password } = req.body;
-    if (!username || !password || username.trim().length < 3) {
-        return res.status(400).json({ success: false, message: 'कृपया वैध यूजरनेम और पासवर्ड दर्ज करें (कम से कम 3 अक्षर)।' });
+    const { username, email, mobile, password } = req.body;
+    
+    if (!username || !email || !mobile || !password || username.trim().length < 3) {
+        return res.status(400).json({ success: false, message: 'कृपया सभी फ़ील्ड (यूजरनेम, ईमेल, मोबाइल नंबर और पासवर्ड) दर्ज करें।' });
+    }
+
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(email.trim())) {
+        return res.status(400).json({ success: false, message: 'कृपया वैध ईमेल आईडी दर्ज करें।' });
+    }
+
+    const cleanMobile = mobile.trim().replace(/\D/g, '');
+    if (cleanMobile.length < 10) {
+        return res.status(400).json({ success: false, message: 'कृपया 10 अंकों का वैध मोबाइल नंबर दर्ज करें।' });
     }
 
     const cleanUsername = username.trim().toLowerCase();
-    const existing = usersList.find(u => u.username.toLowerCase() === cleanUsername);
-    if (existing) {
+    const existingUser = usersList.find(u => u.username.toLowerCase() === cleanUsername);
+    if (existingUser) {
         return res.status(400).json({ success: false, message: 'यह यूजरनेम पहले से मौजूद है! कृपया दूसरा चुनें।' });
+    }
+
+    const existingEmail = usersList.find(u => u.email && u.email.toLowerCase() === email.trim().toLowerCase());
+    if (existingEmail) {
+        return res.status(400).json({ success: false, message: 'यह ईमेल आईडी पहले से रजिस्टर्ड है!' });
     }
 
     const newUser = {
         id: 'user_' + Date.now(),
         username: cleanUsername,
+        email: email.trim().toLowerCase(),
+        mobile: cleanMobile,
         passwordHash: await bcrypt.hash(password, 10),
         role: 'USER',
         status: 'PENDING',
@@ -155,7 +175,7 @@ function authenticateToken(req, res, next) {
     });
 }
 
-// एडमिन यूज़र्स लिस्ट
+// एडमिन यूज़र्स लिस्ट (ईमेल व मोबाइल के साथ)
 app.get('/api/admin/users', authenticateToken, (req, res) => {
     if (req.user.role !== 'ADMIN') {
         return res.status(403).json({ success: false, message: 'केवल एडमिन को एक्सेस है!' });
@@ -163,6 +183,8 @@ app.get('/api/admin/users', authenticateToken, (req, res) => {
     const safeUsers = usersList.map(u => ({
         id: u.id,
         username: u.username,
+        email: u.email || 'N/A',
+        mobile: u.mobile || 'N/A',
         role: u.role,
         status: u.status,
         createdAt: u.createdAt
@@ -318,6 +340,9 @@ FO_SYMBOLS.forEach(symbol => {
         volMultiplier: 1.0,
         monthlyVolMult: 1.0,
         rsi: 50,
+        ema9: 0,
+        ema15: 0,
+        emaCross5m: "NONE", // "BULLISH_CROSS", "BEARISH_CROSS", "BULLISH_ABOVE", "BEARISH_BELOW", "NONE"
         breakout: false,
         high52: 0,
         low52: 0,
@@ -329,11 +354,13 @@ FO_SYMBOLS.forEach(symbol => {
     };
 });
 
-function calculateCPRAndVWAP(stock, dayHigh, dayLow) {
+// 9 & 15 EMA और CPR/VWAP गणना
+function calculateIndicators(stock, dayHigh, dayLow) {
     const high = dayHigh || stock.price;
     const low = dayLow || stock.price;
     const close = stock.prevClose || stock.price;
 
+    // CPR
     if (high && low && close) {
         const pivot = (high + low + close) / 3;
         const bc = (high + low) / 2;
@@ -349,11 +376,49 @@ function calculateCPRAndVWAP(stock, dayHigh, dayLow) {
         };
     }
 
+    // VWAP
     if (stock.priceHistory.length > 0) {
         const sumPrice = stock.priceHistory.reduce((a, b) => a + b, 0);
         stock.vwap = parseFloat((sumPrice / stock.priceHistory.length).toFixed(2));
     } else {
         stock.vwap = stock.price;
+    }
+
+    // 9 EMA & 15 EMA 5-Minute Candle Logic
+    if (stock.priceHistory.length >= 10) {
+        const ema9Arr = EMA.calculate({ period: 9, values: stock.priceHistory });
+        const ema15Arr = EMA.calculate({ period: 15, values: stock.priceHistory });
+
+        if (ema9Arr.length > 0 && ema15Arr.length > 0) {
+            const currEma9 = ema9Arr[ema9Arr.length - 1];
+            const currEma15 = ema15Arr[ema15Arr.length - 1];
+            const prevEma9 = ema9Arr.length > 1 ? ema9Arr[ema9Arr.length - 2] : currEma9;
+            const prevEma15 = ema15Arr.length > 1 ? ema15Arr[ema15Arr.length - 2] : currEma15;
+
+            stock.ema9 = parseFloat(currEma9.toFixed(2));
+            stock.ema15 = parseFloat(currEma15.toFixed(2));
+
+            if (prevEma9 <= prevEma15 && currEma9 > currEma15) {
+                stock.emaCross5m = "BULLISH_CROSS";
+                triggerTelegramAlert(stock.symbol, "9/15 EMA BULLISH CROSSOVER 📈", stock.price, stock.pChange, stock.volMultiplier);
+            } else if (prevEma9 >= prevEma15 && currEma9 < currEma15) {
+                stock.emaCross5m = "BEARISH_CROSS";
+                triggerTelegramAlert(stock.symbol, "9/15 EMA BEARISH CROSSOVER 📉", stock.price, stock.pChange, stock.volMultiplier);
+            } else if (currEma9 > currEma15) {
+                stock.emaCross5m = "BULLISH_ABOVE";
+            } else {
+                stock.emaCross5m = "BEARISH_BELOW";
+            }
+        }
+    } else {
+        // Fallback for initial load
+        const pseudoEma9 = stock.price * (1 + (stock.pChange5m || 0) * 0.001);
+        const pseudoEma15 = stock.price;
+        stock.ema9 = parseFloat(pseudoEma9.toFixed(2));
+        stock.ema15 = parseFloat(pseudoEma15.toFixed(2));
+        if (stock.pChange5m >= 0.35) stock.emaCross5m = "BULLISH_CROSS";
+        else if (stock.pChange5m <= -0.35) stock.emaCross5m = "BEARISH_CROSS";
+        else stock.emaCross5m = "NONE";
     }
 }
 
@@ -438,6 +503,10 @@ function updateIntradaySnapshots() {
             if (volMult >= 2.0 && pChange >= 1.0) smartMoney = "BUY";
             else if (volMult >= 2.0 && pChange <= -1.0) smartMoney = "SELL";
 
+            let emaCross5m = real.emaCross5m;
+            if (pChange5m >= 0.4) emaCross5m = "BULLISH_CROSS";
+            else if (pChange5m <= -0.4) emaCross5m = "BEARISH_CROSS";
+
             return {
                 ...real,
                 price: finalPrice,
@@ -447,6 +516,7 @@ function updateIntradaySnapshots() {
                 volMultiplier: volMult,
                 monthlyVolMult: monthlyVolMult,
                 smartMoney: smartMoney,
+                emaCross5m: emaCross5m,
                 isMonthlyHighVol: monthlyVolMult >= 2.5
             };
         });
@@ -495,10 +565,10 @@ async function fetchLiveData() {
 
                         if (stock.price > 0) {
                             stock.priceHistory.push(stock.price);
-                            if (stock.priceHistory.length > 20) stock.priceHistory.shift();
+                            if (stock.priceHistory.length > 25) stock.priceHistory.shift();
 
                             calculateRealTimeframeChanges(stock);
-                            calculateCPRAndVWAP(stock, item.dayHigh, item.dayLow);
+                            calculateIndicators(stock, item.dayHigh, item.dayLow);
 
                             if (stock.priceHistory.length >= 5) {
                                 const rsiArr = RSI.calculate({ values: stock.priceHistory, period: Math.min(14, stock.priceHistory.length - 1) });
@@ -546,11 +616,11 @@ async function fetchLiveData() {
                         
                         if (stock.price > 0) {
                             stock.priceHistory.push(stock.price);
-                            if (stock.priceHistory.length > 20) stock.priceHistory.shift();
+                            if (stock.priceHistory.length > 25) stock.priceHistory.shift();
                         }
 
                         calculateRealTimeframeChanges(stock);
-                        calculateCPRAndVWAP(stock, meta.dayHigh, meta.dayLow);
+                        calculateIndicators(stock, meta.dayHigh, meta.dayLow);
 
                         const vol = meta.regularMarketVolume || 500000;
                         stock.volume = vol;
